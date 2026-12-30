@@ -1,0 +1,10 @@
+{
+  "name": "chickenshoot",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  "d1_databases": [{ "binding": "DB", "database_name": "chickenshoot", "database_id": "6c4884c5-ac1d-4e70-b52d-ec102584c511" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "8841", "simple": { "limit": 30, "period": 60 } }]
+}
