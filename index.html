@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rebhuhnjagd</title>
-<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen einzeln auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. 20 Vögel pro Runde, jeder Treffer ein Punkt. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
+<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen nah und fern auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. Fünf Level mit Zeitlimit, Zielpunktzahl und immer mehr Vögeln, jeder Treffer ein Punkt. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Schrift Titan One, SIL Open Font License 1.1 */
@@ -15,7 +15,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 canvas.play{cursor:none}
 header{position:fixed;inset:12px 16px auto;display:flex;align-items:center;gap:16px;pointer-events:none}
 header b{font-size:44px;line-height:1;font-weight:400}
-#left{margin-left:auto}
+#info{line-height:1.2}
+#clock{margin-left:auto;font-size:28px;font-variant-numeric:tabular-nums}
+#clock.low{color:#a5230a}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #sound{pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf}
@@ -24,22 +26,42 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 h1{margin:0;font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:400}
 p{margin:8px auto 0;max-width:30em}
 #go{pointer-events:auto;font-size:26px;min-height:64px;padding:0 40px;border-radius:32px;background:#d1451b;color:#fff;box-shadow:0 6px 0 #8e2a0c}
+#foot{display:flex;flex-direction:column;align-items:center;gap:18px}
+#levels{display:flex;gap:8px;pointer-events:auto}
+#levels button{width:52px;height:52px;border-radius:16px;background:#fff3cf;font-size:22px}
+#levels button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
+#levels button:disabled{background:#fff3cf88;color:#3b231499;cursor:default}
 #go:active{transform:translateY(4px);box-shadow:0 2px 0 #8e2a0c}
-@media(max-height:480px){#panel{padding-block:56px 16px}h1{font-size:32px}#go{min-height:48px;font-size:20px}}
+@media(max-height:480px){#panel{padding-block:56px 16px}h1{font-size:32px}#go{min-height:48px;font-size:20px}#foot{flex-direction:row}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Spielfeld: Wiese mit hohem Gras, aus dem Rebhühner auffliegen"></canvas>
-<header><b id="score" aria-label="Punkte">0</b><span id="left"></span><button id="sound" type="button">Ton aus</button></header>
+<header><b id="score" aria-label="Punkte">0</b><span id="info"></span><span id="clock" aria-label="Restzeit"></span><button id="sound" type="button">Ton aus</button></header>
 <div id="panel">
-  <div aria-live="polite"><h1 id="title">Rebhuhnjagd</h1><p id="text">Die Rebhühner sitzen versteckt im Gras. Fliegt eins auf, tippe oder klicke darauf. Jeder Treffer ist ein Punkt.</p></div>
-  <button id="go" type="button">Los geht’s</button>
+  <div aria-live="polite"><h1 id="title">Rebhuhnjagd</h1><p id="text"></p></div>
+  <div id="foot"><div id="levels" role="group" aria-label="Level wählen"></div><button id="go" type="button">Los geht’s</button></div>
 </div>
 <script>
 {
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d');
-const TOTAL = 20;              // Vögel pro Runde
+
+/* Level: einfach eine Zeile ergänzen, alles andere passt sich an.
+   birds = Vögel, goal = Treffer zum Weiterkommen, time = Sekunden (höchstens 90),
+   max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
+   speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten) */
+const LEVELS = [
+  { name: 'Morgenwiese',  birds: 15, goal: 6,  time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
+  { name: 'Mittagssonne', birds: 22, goal: 10, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
+  { name: 'Goldene Stunde', birds: 30, goal: 15, time: 80, max: 4, far: 0.4, speed: 1.12, sky: ['#86b5b0', '#ffc96b'], sun: 0.42 },
+  { name: 'Abendrot',     birds: 40, goal: 22, time: 90, max: 5, far: 0.45, speed: 1.18, sky: ['#d98f86', '#ffbf6e'], sun: 0.5 },
+  { name: 'Dämmerung',    birds: 52, goal: 30, time: 90, max: 6, far: 0.5,  speed: 1.25, sky: ['#a79ad0', '#f7b9a4'], sun: 0.56 }
+];
+/* Entfernung: size = Größe, pace = scheinbares Tempo, low = Startpunkt im Gras, hide = ab hier verdeckt */
+const NEAR = { size: 0.92, pace: 1, low: 0.92, hide: 0.78, far: false };
+const MID  = { size: 0.62, pace: 0.85, low: 0.9, hide: 0.78, far: false };
+const FAR  = { size: 0.38, pace: 0.7, low: 0.78, hide: 0.68, far: true };
 const RELOAD = 0.28;           // Sekunden zwischen zwei Schüssen
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -51,13 +73,19 @@ const KINDS = {
   duenn: { rx: 46, ry: 20, hx: 56, hy: -30, hr: 16, flap: 34, cross: 3.3 }
 };
 
-let W = 0, H = 0, S = 1, back, front;
-let mode = 'start', score = 0, launched = 0, wait = 0, rustleX = 0;
-let bird = null, bits = [], shot = null, reload = 0, time = 0, last = 0;
-let hits = { dick: 0, duenn: 0 };
+let W = 0, H = 0, S = 1, back, field, front;
+let mode = 'start', lv = 0, score = 0, launched = 0, left = 0, gap = 0, troop = 0;
+let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
 let aim = { x: 0, y: 0, seen: false };
-let best = 0;
-try { best = +localStorage.getItem('rebhuhn-best') || 0; } catch {}
+let won = false;
+/* Fortschritt: open = höchstes freies Level, best = Rekord je Level */
+const save = { open: 0, best: [] };
+try {
+  const d = JSON.parse(localStorage.getItem('rebhuhn-fortschritt')) || {};
+  save.open = Math.max(0, Math.min(LEVELS.length - 1, d.open | 0));
+  if (Array.isArray(d.best)) save.best = d.best.map(n => n | 0);
+} catch {}
+lv = save.open;
 
 /* ---------- Ton ---------- */
 let ac = null, out = null, noise = null, muted = false;
@@ -66,7 +94,8 @@ function audio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
-    out = ac.createGain(); out.gain.value = muted ? 0 : 0.6; out.connect(ac.destination);
+    out = ac.createGain(); out.gain.value = muted ? 0 : 0.6; 
+    const comp = ac.createDynamicsCompressor(); out.connect(comp).connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -86,30 +115,50 @@ function hiss(at, len, vol, freq, type = 'bandpass') {
   n.buffer = noise; f.type = type; f.frequency.value = freq;
   n.connect(f).connect(env(at, len, vol)); n.start(at, Math.random() * 0.5, len);
 }
-function cluck(at, len, pitch, vol) {
-  const o = ac.createOscillator(), e = env(at, len, vol);
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(pitch * 0.75, at);
-  o.frequency.exponentialRampToValueAtTime(pitch * 1.25, at + len * 0.35);
-  o.frequency.exponentialRampToValueAtTime(pitch * 0.7, at + len);
-  for (const [f, q] of [[1050, 5], [2300, 7]]) {
-    const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q;
-    o.connect(b).connect(e);
+/* Hühnerstimme: raue Obertöne durch drei Formanten, der Schnabel öffnet und schließt sich.
+   pts = Tonhöhenverlauf [[Zeitanteil, Faktor], ...] */
+function voice(at, len, pitch, pts, vol, rough) {
+  const mix = ac.createGain(), amp = ac.createGain(), end = at + len, long = len > 0.2;
+  amp.gain.setValueAtTime(0, at);
+  amp.gain.linearRampToValueAtTime(vol, at + (long ? 0.03 : 0.008));
+  if (long) amp.gain.linearRampToValueAtTime(vol * 0.75, at + len * 0.65);
+  amp.gain.linearRampToValueAtTime(0, end);
+  amp.connect(out);
+  const oscs = [['sawtooth', 1, 0.6], ['square', 1.006, 0.25]].map(([type, det, g]) => {
+    const o = ac.createOscillator(), v = ac.createGain(); o.type = type; v.gain.value = g;
+    pts.forEach(([t, f], i) => o.frequency[i ? 'exponentialRampToValueAtTime' : 'setValueAtTime'](pitch * f * det, at + len * t));
+    o.connect(v).connect(mix); return o;
+  });
+  const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noise; n.loop = true; ng.gain.value = rough * 0.5; n.connect(ng).connect(mix);
+  // Krächzen: schnelles Flattern von Tonhöhe und Lautstärke
+  const lfo = ac.createOscillator(), lp = ac.createGain(), la = ac.createGain();
+  lfo.type = 'triangle'; lfo.frequency.value = 42 + Math.random() * 14; lp.gain.value = pitch * rough * 0.13; la.gain.value = rough * 0.5;
+  lfo.connect(lp); lfo.connect(la); la.connect(mix.gain); oscs.forEach(o => lp.connect(o.frequency));
+  for (const [f0, f1, q, g] of [[650, 1150, 3, 1.5], [1500, 2100, 5, 1.3], [3100, 3500, 6, 0.7]]) {
+    const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; bg.gain.value = g;
+    b.frequency.setValueAtTime(f0, at); b.frequency.linearRampToValueAtTime(f1, at + len * 0.35); b.frequency.linearRampToValueAtTime(f0 * 1.1, end);
+    mix.connect(b).connect(bg).connect(amp);
   }
-  o.start(at); o.stop(at + len);
+  for (const o of [...oscs, lfo]) { o.start(at); o.stop(end + 0.02); }
+  n.start(at, Math.random() * 0.5); n.stop(end + 0.02);
+}
+const BUK = [[0, 1.15], [0.25, 1.3], [1, 0.72]], GACK = [[0, 0.75], [0.22, 1.75], [0.6, 1.6], [1, 0.95]];
+/* Rhythmus: b = kurzes „buk“, G = langes „gaaack“, - = Pause */
+const SONGS = ['bbb-bG', 'bb-bG-b', 'bbbbG', 'bG-bG', 'bb-G-bb'];
+function cackle(at, kind, vol) {
+  const p = (kind === 'dick' ? 340 : 440) * rnd(0.93, 1.07);
+  for (const c of pick(SONGS)) {
+    if (c === 'b') { const l = rnd(0.06, 0.085); voice(at, l, p * rnd(0.94, 1.06), BUK, vol * 0.8, 0.35); at += l + rnd(0.045, 0.075); }
+    else if (c === 'G') { const l = rnd(0.34, 0.46); voice(at, l, p, GACK, vol, 0.6); at += l + 0.08; }
+    else at += 0.11;
+  }
 }
 const sound = {
   shot() { if (ac) { hiss(ac.currentTime, 0.13, 0.7, 1800); hiss(ac.currentTime, 0.05, 0.8, 300, 'lowpass'); } },
   takeoff() { if (ac) for (let i = 0; i < 9; i++) hiss(ac.currentTime + i * 0.055, 0.05, 0.4 - i * 0.03, 700); },
   rustle() { if (ac) for (let i = 0; i < 3; i++) hiss(ac.currentTime + i * 0.1, 0.09, 0.09, 4200); },
-  cackle(kind) {
-    if (!ac) return;
-    const p = kind === 'dick' ? 330 : 520;
-    let t = ac.currentTime + 0.04;
-    for (let i = 0; i < 4; i++) { cluck(t, 0.085, p * rnd(0.95, 1.08), 1.3); t += 0.125; }
-    cluck(t, 0.36, p * 1.5, 1.6); t += 0.4;
-    cluck(t, 0.09, p, 1); cluck(t + 0.13, 0.09, p * 0.95, 0.8);
-  }
+  cackle(b) { if (ac) cackle(ac.currentTime + 0.03, b.kind, 0.5 + b.d.size * 0.6); },
+  win() { if (ac) [523, 659, 784, 1047].forEach((f, i) => { const o = ac.createOscillator(), t = ac.currentTime + i * 0.12; o.type = 'triangle'; o.frequency.value = f; o.connect(env(t, 0.3, 0.4)); o.start(t); o.stop(t + 0.3); }); }
 };
 
 /* ---------- Landschaft (einmal vorgezeichnet) ---------- */
@@ -157,9 +206,9 @@ function resize() {
   S = Math.max(0.75, Math.min(1.5, Math.min(W, H) / 620));
   back = layer(W, H, x => {
     const sky = x.createLinearGradient(0, 0, 0, H * 0.7);
-    sky.addColorStop(0, '#5aaec2'); sky.addColorStop(1, '#ffe7ae');
+    sky.addColorStop(0, LEVELS[lv].sky[0]); sky.addColorStop(1, LEVELS[lv].sky[1]);
     x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(W * 0.78, H * 0.36, 46 * S, 0, 7); x.fill();
+    x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(W * 0.78, H * LEVELS[lv].sun, 46 * S, 0, 7); x.fill();
     x.fillStyle = '#ffffff99';
     for (const [cx, cy, r] of [[0.16, 0.2, 26], [0.9, 0.17, 24]])
       for (const [dx, q] of [[-1.5, 0.7], [-0.5, 1.1], [0.7, 0.9], [1.7, 0.6]]) { x.beginPath(); x.ellipse(W * cx + dx * r * S, H * cy, r * q * 1.4 * S, r * q * 0.62 * S, 0, 0, 7); x.fill(); }
@@ -171,13 +220,14 @@ function resize() {
       x.fillStyle = '#4d8262'; x.beginPath(); x.ellipse(tx, ty - r * 0.6, r, r * 1.15, 0, 0, 7); x.fill();
       x.fillStyle = '#6a9c6f'; x.beginPath(); x.ellipse(tx + r * 0.25, ty - r * 0.9, r * 0.6, r * 0.65, 0, 0, 7); x.fill();
     }
+  });
+  field = layer(W, H, x => {
     ridge(x, H * 0.665, H * 0.012, 8, '#c5b04f');
     const mid = grass(['#c9ab45', '#b59c3d', '#d8bd5a'], '#a08a35', H * 0.27);
     x.drawImage(mid.c, -60, H * 0.95 - mid.h, mid.w, mid.h);
   });
   front = grass(['#8d9a35', '#76872c', '#a5a940', '#b99b38'], '#4c5f1f', H * 0.27);
-  if (bird && ow) { const a = W / ow, b = H / oh; bird.x *= a; bird.y *= b; bird.low *= b; bird.high *= b; bird.vx *= a; }
-  if (ow) rustleX *= W / ow;
+  if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (!aim.seen) { aim.x = W / 2; aim.y = H * 0.35; }
 }
 
@@ -239,41 +289,57 @@ function drawBird(kind, x, y, scale, dir, o = {}) {
 }
 
 /* ---------- Spielablauf ---------- */
-function nextBird() {
-  bird = null;
-  if (launched >= TOTAL) return finish();
-  wait = rnd(0.7, 2.6);
-  const side = Math.random() < 0.5 ? 1 : -1, off = rnd(0.08, 0.38) * W;
-  rustleX = side > 0 ? off : W - off;
-}
-function launch() {
+function spawn() {
+  const L = LEVELS[lv], dir = Math.random() < 0.5 ? 1 : -1, off = rnd(0.05, 0.42) * W;
+  const d = Math.random() < L.far ? FAR : Math.random() < 0.5 ? MID : NEAR;
   const kind = Math.random() < 0.5 ? 'dick' : 'duenn';
   launched++;
-  const dir = rustleX < W / 2 ? 1 : -1, faster = 1 + launched / TOTAL * 0.35;
-  bird = { kind, dir, x: rustleX, y: H * 0.92, low: H * 0.92, high: H * rnd(0.17, 0.45), t: 0, st: 'fly', wob: rnd(0, 6),
-    vx: dir * Math.max(W / KINDS[kind].cross, 165 * S) * faster, vy: 0, rot: 0 };
-  feathers(bird.x, H * 0.76, 5, ['#a5a940', '#b99b38']);
-  sound.takeoff(); hud();
+  birds.push({ kind, dir, d, x: dir > 0 ? off : W - off, y: H * d.low, low: H * d.low, high: H * (d.far ? rnd(0.24, 0.52) : rnd(0.16, 0.45)),
+    vx: dir * Math.max(W / KINDS[kind].cross, 165 * S) * d.pace * L.speed, vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'sit' });
+  birds.sort((a, b) => a.d.size - b.d.size);
+  // Vögel fliegen in Trupps auf, die Pausen dazwischen verteilen alle auf die Zeit
+  if (troop > 0) { troop--; gap = rnd(0.12, 0.5); }
+  else { troop = Math.floor(rnd(0, L.max / 2 + 1)); gap = Math.max(0.3, (left - 9) / Math.max(1, L.birds - launched) * (troop + 1) * rnd(0.7, 1.15)); }
+  sound.rustle();
 }
-function start() {
-  audio(); score = 0; launched = 0; hits = { dick: 0, duenn: 0 }; bits = []; shot = null;
-  mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur();
-  nextBird(); hud();
+function begin(restore) {
+  const L = LEVELS[lv];
+  if (!restore) { score = 0; launched = 0; left = Math.min(90, L.time); }
+  gap = 0.8; troop = 1; birds = []; bits = []; shot = null;
+  mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur(); hud();
 }
+function start() { audio(); begin(); }
 function finish() {
-  mode = 'end'; bird = null; cv.classList.remove('play');
-  const record = score > best;
-  if (record) { best = score; try { localStorage.setItem('rebhuhn-best', best); } catch {} }
-  $('title').textContent = `${score} von ${TOTAL} getroffen`;
-  $('text').textContent = `${hits.dick} dicke und ${hits.duenn} dünne Rebhühner. ` + (record ? 'Das ist dein neuer Rekord.' : `Dein Rekord: ${best}.`);
-  $('go').textContent = 'Nochmal jagen'; $('panel').hidden = false; hud();
+  const L = LEVELS[lv], record = score > (save.best[lv] || 0), end = lv === LEVELS.length - 1;
+  won = score >= L.goal; mode = 'end'; birds = []; shot = null; cv.classList.remove('play');
+  if (record) save.best[lv] = score;
+  if (won) { save.open = Math.max(save.open, Math.min(lv + 1, LEVELS.length - 1)); sound.win(); }
+  try { localStorage.setItem('rebhuhn-fortschritt', JSON.stringify(save)); } catch {}
+  $('panel').hidden = false;
+  $('title').textContent = won ? (end ? 'Alle Level geschafft!' : `Level ${lv + 1} geschafft!`) : 'Noch nicht geschafft!';
+  $('text').textContent = `${score} von ${L.birds} Rebhühnern getroffen. ` + (won ? (record ? 'Neuer Rekord!' : `Rekord: ${save.best[lv]}.`) : `Für das nächste Level brauchst du ${L.goal}.`);
+  if (won && !end) { choose(lv + 1); $('go').textContent = `Weiter zu Level ${lv + 1}`; } else { choose(lv); $('go').textContent = 'Nochmal'; }
+}
+function choose(i) {
+  const paint = i !== lv; lv = i; if (paint) resize();
+  $('levels').innerHTML = LEVELS.map((L, n) => `<button type="button" id="level-${n + 1}" data-n="${n}" aria-pressed="${n === lv}" aria-label="Level ${n + 1}: ${L.name}${n > save.open ? ', noch gesperrt' : ''}" ${n > save.open ? 'disabled' : ''}>${n + 1}</button>`).join('');
+  hud();
+}
+function intro() {
+  const L = LEVELS[lv];
+  $('title').textContent = lv ? `Level ${lv + 1}: ${L.name}` : 'Rebhuhnjagd';
+  $('text').textContent = `Tippe oder klicke auf die Rebhühner, sobald sie aus dem Gras auffliegen. Triff ${L.goal} von ${L.birds} in ${L.time} Sekunden.` + (save.best[lv] ? ` Rekord: ${save.best[lv]}.` : '');
+  $('go').textContent = 'Los geht’s';
 }
 function hud() {
-  $('score').textContent = score;
-  $('left').textContent = mode === 'play' ? `Vogel ${launched} von ${TOTAL}` : best ? `Rekord ${best}` : '';
+  const play = mode === 'play', s = Math.ceil(left);
+  $('score').textContent = play || mode === 'end' ? score : '';
+  $('info').innerHTML = play ? `Level ${lv + 1}<br>Ziel ${LEVELS[lv].goal}` : '';
+  $('clock').textContent = play ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+  $('clock').classList.toggle('low', play && s <= 10);
 }
-function feathers(x, y, n, colors) {
-  for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(-150, 150) * S, vy: rnd(-190, 30) * S, r: rnd(0, 6), vr: rnd(-6, 6), life: rnd(0.8, 1.7), c: pick(colors) });
+function feathers(x, y, n, colors, z) {
+  for (let i = 0; i < n; i++) bits.push({ x, y, z, vx: rnd(-150, 150) * S * z, vy: rnd(-190, 30) * S * z, r: rnd(0, 6), vr: rnd(-6, 6), life: rnd(0.8, 1.7), c: pick(colors) });
 }
 function muzzle() {
   const px = W / 2, py = H + 30 * S, a = Math.max(-1.25, Math.min(1.25, Math.atan2(aim.x - px, py - aim.y))), L = 235 * S;
@@ -284,51 +350,62 @@ function fire(e) {
   if (mode !== 'play' || e.button > 0 || reload > 0) return;
   audio(); reload = RELOAD; sound.shot();
   const m = muzzle(); shot = { x: m.x, y: m.y, tx: aim.x, ty: aim.y, t: 0 };
-  if (!bird || bird.st !== 'fly' || bird.y > H * 0.78) return;
-  const k = KINDS[bird.kind], pad = aim.touch ? 24 : 10;
-  const dx = (aim.x - bird.x) * bird.dir - 8 * S, dy = aim.y - bird.y + 8 * S;   // Kopf zählt mit
-  if ((dx / ((k.rx + 18) * S + pad)) ** 2 + (dy / ((k.ry + 18) * S + pad)) ** 2 > 1) return;
-  bird.st = 'hit'; bird.t = 0; bird.say = pick(['Gack!', 'Gack-gack-gaaack!', 'Goock!', 'Gagagack!']);
-  score++; hits[bird.kind]++;
-  feathers(bird.x, bird.y, 14, ['#b4532a', '#a8a196', '#e6dcc6', '#8a6238']);
-  sound.cackle(bird.kind); hud();
-}
-
-function update(dt) {
-  time += dt; reload = Math.max(0, reload - dt);
-  if (shot && (shot.t += dt) > 0.16) shot = null;
-  for (const b of bits) { b.vy += 230 * S * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
-  bits = bits.filter(b => b.life > 0);
-  if (mode !== 'play') return;
-  if (!bird) {
-    const before = wait; wait -= dt;
-    if (before > 0.45 && wait <= 0.45) sound.rustle();
-    if (wait <= 0) launch();
+  // Vordere Vögel zuerst; ein Schuss trifft höchstens einen
+  for (let i = birds.length - 1; i >= 0; i--) {
+    const b = birds[i], k = KINDS[b.kind], z = b.d.size * S, pad = aim.touch ? 24 : 10;
+    if (b.st !== 'fly' || b.y > H * b.d.hide) continue;
+    const dx = (aim.x - b.x) * b.dir - 8 * z, dy = aim.y - b.y + 8 * z;          // Kopf zählt mit
+    if ((dx / ((k.rx + 18) * z + pad)) ** 2 + (dy / ((k.ry + 18) * z + pad)) ** 2 > 1) continue;
+    b.st = 'hit'; b.t = 0; b.say = pick(['Gack!', 'Buk-buk-gaaack!', 'Gaaack!', 'Buk-gaaack!']);
+    score++;
+    feathers(b.x, b.y, 14, ['#b4532a', '#a8a196', '#e6dcc6', '#8a6238'], b.d.size);
+    sound.cackle(b); hud();
     return;
   }
-  const b = bird; b.t += dt;
-  if (b.st === 'fly') {
+}
+
+function update(dt, real) {
+  time += dt; reload = Math.max(0, reload - dt);
+  if (shot && (shot.t += dt) > 0.16) shot = null;
+  for (const b of bits) { b.vy += 230 * S * b.z * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
+  bits = bits.filter(b => b.life > 0);
+  if (mode !== 'play') return;
+  const L = LEVELS[lv], before = Math.ceil(left);
+  left = Math.max(0, left - real);
+  if (Math.ceil(left) !== before) hud();
+  if (left <= 0 || (launched >= L.birds && !birds.length)) return finish();
+  gap -= dt;
+  if (!birds.length) gap = Math.min(gap, 1.2);   // nie lange Leerlauf
+  if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit').length < L.max) spawn();
+  for (const b of birds) fly(b, dt);
+  birds = birds.filter(b => !b.gone);
+}
+function fly(b, dt) {
+  const z = b.d.size * S; b.t += dt;
+  if (b.st === 'sit') {                       // raschelt kurz im Gras
+    if (b.t > 0.45) { b.st = 'fly'; b.t = 0; sound.takeoff(); feathers(b.x, H * (b.d.far ? 0.68 : 0.76), 5, ['#a5a940', '#b99b38'], b.d.size); }
+  } else if (b.st === 'fly') {
     const old = b.y;
     b.x += b.vx * dt * Math.min(1, 0.35 + b.t);
-    b.y = b.high + (b.low - b.high) * Math.exp(-b.t * 2.1) + Math.sin(b.t * 3 + b.wob) * 14 * S * Math.min(1, b.t);
+    b.y = b.high + (b.low - b.high) * Math.exp(-b.t * 2.1) + Math.sin(b.t * 3 + b.wob) * 14 * z * Math.min(1, b.t);
     b.rot = Math.max(-0.6, Math.min(0.3, (b.y - old) / dt / 700));
-    if (b.x < -110 * S || b.x > W + 110 * S) nextBird();
+    b.gone = b.x < -110 * z || b.x > W + 110 * z;
   } else if (b.t < 0.75) {                    // staunen und gackern
-    b.x = Math.max(60 * S, Math.min(W - 60 * S, b.x + b.vx * dt * 0.12)); b.rot *= 0.9;
+    b.x = Math.max(60 * z, Math.min(W - 60 * z, b.x + b.vx * dt * 0.12)); b.rot *= 0.9;
   } else {                                    // ins Gras plumpsen
-    b.vy += 950 * S * dt; b.y += b.vy * dt; b.x += b.vx * dt * 0.2; b.rot += 3.2 * dt;
-    if (b.y > H + 90 * S) nextBird();
+    b.vy += 950 * z * dt; b.y += b.vy * dt; b.x += b.vx * dt * 0.2; b.rot += 3.2 * dt;
+    b.gone = b.y > H * b.d.low + 60 * z;
   }
 }
 
 /* ---------- Zeichnen ---------- */
 function bubble(b) {
-  const size = 25 * S, up = b.y > 135 * S;
+  const z = b.d.size * S, size = Math.max(17, 25 * z), q0 = size / 25, up = b.y > 90 * z + 60 * q0;
   g.font = `${size}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = g.measureText(b.say).width + 30 * S, h = 46 * S;
-  const x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, b.x + b.dir * 30 * S)), y = b.y + (up ? -112 : 112) * S;
+  const w = g.measureText(b.say).width + 30 * q0, h = 46 * q0;
+  const x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, b.x + b.dir * 30 * z)), y = b.y + (up ? -1 : 1) * (80 * z + 32 * q0);
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
-  const q = up ? 1 : -1; g.beginPath(); g.moveTo(b.x + b.dir * 26 * S, y + q * h * 0.4); g.lineTo(b.x + b.dir * 50 * S, y + q * h * 0.85); g.lineTo(b.x + b.dir * 46 * S, y + q * h * 0.4); g.fill();
+  const q = up ? 1 : -1; g.beginPath(); g.moveTo(b.x + b.dir * 26 * z, y + q * h * 0.4); g.lineTo(b.x + b.dir * 50 * z, y + q * h * 0.85); g.lineTo(b.x + b.dir * (26 * z + 20 * q0), y + q * h * 0.4); g.fill();
   g.fillStyle = '#d1451b'; g.fillText(b.say, x, y + 1);
 }
 function drawGun() {
@@ -355,20 +432,26 @@ function drawAim() {
 }
 function draw() {
   const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
+  const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') drawBird(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit' }); };
+  // Rascheln kurz vor dem Abflug
+  const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
+    for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? (i % 2 ? '#e0c868' : '#a98f34') : i % 2 ? '#a5a940' : '#8d9a35'); };
   g.drawImage(back.c, 0, 0, W, H);
+  flock(true);
+  g.drawImage(field.c, 0, 0, W, H);
+  rustle(true);
   if (mode !== 'play') {
-    const wide = Math.min(W / 440, H / 520, 1.9), bob = calm.matches ? 0 : Math.sin(time * 2) * 8, hit = mode === 'end' && score > 0;
+    const wide = Math.min(W / 440, H / 520, 1.9), bob = calm.matches ? 0 : Math.sin(time * 2) * 8, hit = mode === 'end' && won;
     const t = calm.matches ? 0.12 : hit ? time : time * 0.35;
     drawBird('dick', W * 0.27, H * 0.54 + bob, wide, 1, { t, hit });
     drawBird('duenn', W * 0.74, H * 0.5 - bob, wide, -1, { t: t + 0.05, hit });
   }
-  if (bird) drawBird(bird.kind, bird.x, bird.y, S, bird.dir, { t: bird.t, rot: bird.rot, hit: bird.st === 'hit' });
+  flock(false);
   // hohes Gras davor, wiegt sich leicht
   const sway = calm.matches ? 0 : Math.sin(time * 1.1) * 0.035;
   g.save(); g.translate(0, H + 2); g.transform(1, 0, sway, 1, 0, 0); g.drawImage(front.c, -60, -front.h, front.w, front.h); g.restore();
-  if (mode === 'play' && !bird && wait < 0.45)  // Rascheln kurz vor dem Abflug
-    for (let i = -3; i < 4; i++) blade(g, rustleX + i * 10 * S, H * 0.9, H * (0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S, 5 * S, i % 2 ? '#a5a940' : '#8d9a35');
-  for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.beginPath(); g.ellipse(0, 0, 10 * S, 3.6 * S, 0, 0, 7); g.fill(); g.restore(); }
+  rustle(false);
+  for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.beginPath(); g.ellipse(0, 0, 10 * S * b.z, 3.6 * S * b.z, 0, 0, 7); g.fill(); g.restore(); }
   if (mode === 'play') {
     drawGun();
     if (shot) {
@@ -377,12 +460,12 @@ function draw() {
       g.moveTo(shot.x + (shot.tx - shot.x) * q, shot.y + (shot.ty - shot.y) * q); g.lineTo(shot.x + (shot.tx - shot.x) * p, shot.y + (shot.ty - shot.y) * p); g.stroke(); g.globalAlpha = 1;
     }
   }
-  if (bird && bird.st === 'hit' && bird.y < H * 0.75) bubble(bird);
+  for (const b of birds) if (b.st === 'hit' && b.t < 1.1) bubble(b);
   drawAim();
 }
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-  if (W && H) { update(dt); draw(); }
+  const real = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.05, real); last = now;
+  if (W && H) { update(dt, real); draw(); }
   requestAnimationFrame(frame);
 }
 
@@ -391,6 +474,7 @@ cv.addEventListener('pointermove', e => { aim = { x: e.clientX, y: e.clientY, se
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
 $('go').addEventListener('click', start);
+$('levels').addEventListener('click', e => { const n = e.target.dataset.n; if (n) { mode = 'start'; choose(+n); intro(); $('level-' + (+n + 1)).focus(); } });
 $('sound').addEventListener('click', () => {
   muted = !muted; $('sound').textContent = muted ? 'Ton an' : 'Ton aus';
   audio(); if (out) out.gain.value = muted ? 0 : 0.6;
@@ -399,11 +483,12 @@ $('sound').addEventListener('click', () => {
 // laufende Runde bei einer Aktualisierung der Seite behalten
 const boot = d => {
   resize();
-  if (d && d.mode === 'play') { ({ score, launched, hits } = d); mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); nextBird(); }
+  choose(lv); intro();
+  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left } = d); begin(true); }
   hud(); requestAnimationFrame(frame);
 };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ mode, score, launched, hits }));
+hot?.snapshot?.(() => ({ mode, lv, score, launched: launched - birds.filter(b => b.st !== 'hit').length, left }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>
