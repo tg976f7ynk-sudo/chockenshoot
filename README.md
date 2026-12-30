@@ -1,6 +1,6 @@
 # Sockendiebe
 
-Ein eigenständiges Zielspiel für Tablet und Laptop: Freche Motten klauen über den Dächern einer Hafenstadt die Wäsche, und du spritzt sie nass.
+Ein eigenständiges Zielspiel für Tablet und Laptop: Freche Motten klauen im nebligen Moor zwischen Gras und Birken die Wäsche, und du spritzt sie nass.
 
 ## Starten
 
