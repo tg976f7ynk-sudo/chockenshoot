@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rebhuhnjagd</title>
-<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen nah und fern auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. Fünf Level mit Zeitlimit, Zielpunktzahl und immer mehr Vögeln. Ferne Vögel bringen mehr Punkte, flinke Schwalben am meisten. Jedes Level hat eine eigene Landschaft; wer das Ziel verfehlt, sieht die Hühner feiern. Schüsse ins Gras und in Bäume scheuchen weitere Vögel auf, Insekten und Doppeldecker kosten Punkte. Mit Rangliste und Vollbild. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
+<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen nah und fern auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. Acht Level mit Zeitlimit, Zielpunktzahl und immer mehr Vögeln. Ferne Vögel bringen mehr Punkte, flinke Möwen mit geklautem Eis am meisten; Schwalben kosten Punkte. Jedes Level hat eine eigene Landschaft; wer das Ziel verfehlt, sieht die Hühner feiern. Schüsse ins Gras und in Bäume scheuchen weitere Vögel auf, Insekten und Doppeldecker kosten Punkte. Mit Rangliste und Vollbild. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -37,13 +37,20 @@ h1{margin:0;font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:400}
 p{margin:8px auto 0;max-width:30em}
 #go{pointer-events:auto;font-size:26px;min-height:64px;padding:0 40px;border-radius:32px;background:#d1451b;color:#fff;box-shadow:0 6px 0 #8e2a0c}
 #foot{display:flex;flex-direction:column;align-items:center;gap:18px}
-#levels{display:flex;gap:8px;pointer-events:auto}
+#guns{display:flex;gap:8px;pointer-events:auto}#guns[hidden],#ammo[hidden],#version[hidden]{display:none}
+#guns button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf;font-size:16px}#guns button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
+#ammo{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:26px;background:#fff3cf;font-size:16px;box-shadow:0 4px 0 #3b231433}
+#rounds{font-size:28px;font-weight:400;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}#ammo.empty{background:#d1451b;color:#fff}
+#version{position:fixed;right:10px;bottom:6px;font-size:11px;line-height:1;color:#fff3cf;text-shadow:0 1px 2px #3b2314;pointer-events:none}
+#levels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
 #levels button{width:52px;height:52px;border-radius:16px;background:#fff3cf;font-size:22px}
 #levels button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
 #levels button:disabled{background:#fff3cf88;color:#3b231499;cursor:default}
 #go:active{transform:translateY(4px);box-shadow:0 2px 0 #8e2a0c}
 @media(max-height:480px){#panel{padding-block:56px 16px}h1{font-size:32px}#go{min-height:48px;font-size:20px}#foot{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}}
 @media(max-width:520px){header{gap:10px}#board{min-width:132px;padding:6px 10px 10px}#sound{padding:0 12px;font-size:15px}}
+@media(max-width:520px){#levels{max-width:240px}#guns button{padding:0 12px;font-size:15px}}
+@media(max-height:480px){#levels{gap:4px;flex-wrap:nowrap}#levels button{width:40px;height:44px;font-size:18px}#whotext{font-size:13px}#board{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:12px;padding:3px 14px 6px}#board #track{grid-column:1/3;grid-row:2;margin-top:2px;height:6px}#score{font-size:28px}#ammo{min-height:44px}}
 @media(max-height:480px),(max-width:520px){p{font-size:15px;line-height:1.3}}@media(max-height:480px){p{max-width:44em}}
 @media(max-width:420px){#clock{flex:none;font-size:22px}#board{font-size:13px}canvas.play~header #full{display:none}}
 @media(prefers-reduced-motion:reduce){#score.pop{animation:none}}
@@ -75,8 +82,10 @@ tbody tr.me{background:#d1451b;color:#fff}
 <header><button id="rankbtn" type="button" hidden>Rangliste</button><div id="board" hidden><div><b id="score">0</b><span>Punkte</span></div><div id="track"><div id="bar"></div></div><span id="info"></span></div><span id="clock" aria-label="Restzeit"></span><button id="full" type="button" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="sound" type="button">Ton aus</button></header>
 <div id="panel">
   <div aria-live="polite"><h1 id="title">Rebhuhnjagd</h1><p id="text"></p></div>
-  <div id="foot"><label id="who" hidden><span id="whotext">Dein Spitzname für die Rangliste</span><input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label><div id="levels" role="group" aria-label="Level wählen"></div><button id="go" type="button">Los geht’s</button></div>
+  <div id="foot"><label id="who" hidden><span id="whotext">Dein Spitzname für die Rangliste</span><input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label><div id="levels" role="group" aria-label="Level wählen"></div><div id="guns" role="group" aria-label="Waffe wählen" hidden><button type="button" data-gun="luft">Luftgewehr</button><button type="button" data-gun="mg">Maschinengewehr</button></div><button id="go" type="button">Los geht’s</button></div>
 </div>
+<button id="ammo" type="button" hidden><b id="rounds">30</b><span id="loadtext">Nachladen</span></button>
+<small id="version" hidden></small>
 <dialog id="ranks" aria-labelledby="ranktitle">
   <h2 id="ranktitle">Rangliste</h2><p id="ranktext"></p>
   <div id="list"></div>
@@ -90,14 +99,18 @@ const cv = $('c'), g = cv.getContext('2d');
 /* Level: einfach eine Zeile ergänzen, alles andere passt sich an.
    birds = Vögel, goal = Punkte zum Weiterkommen, time = Sekunden (höchstens 90),
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
-   extra = Schwalben zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
+   extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
+const VERSION = '1.7';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
   { name: 'Goldene Stunde', birds: 30, goal: 28, extra: 4, time: 80, max: 4, far: 0.4, speed: 1.12, sky: ['#86b5b0', '#ffc96b'], sun: 0.42 },
   { name: 'Abendrot',     birds: 40, goal: 42, extra: 5, time: 90, max: 5, far: 0.45, speed: 1.18, sky: ['#d98f86', '#ffbf6e'], sun: 0.5 },
-  { name: 'Dämmerung',    birds: 52, goal: 58, extra: 6, time: 90, max: 6, far: 0.5,  speed: 1.25, sky: ['#a79ad0', '#f7b9a4'], sun: 0.56 }
+  { name: 'Dämmerung',    birds: 52, goal: 58, extra: 6, time: 90, max: 6, far: 0.5,  speed: 1.25, sky: ['#a79ad0', '#f7b9a4'], sun: 0.56 },
+  { name: 'Am Meer',      birds: 60, goal: 72, extra: 7, time: 90, max: 7, far: 0.5,  speed: 1.28, sky: ['#5cb3dc', '#f3f1dc'], sun: 0.3 },
+  { name: 'Burgwiese',    birds: 68, goal: 88, extra: 8, time: 90, max: 8, far: 0.52, speed: 1.32, sky: ['#7cc0b8', '#fbe3a0'], sun: 0.34 },
+  { name: 'Winterabend',  birds: 76, goal: 104, extra: 9, time: 90, max: 9, far: 0.55, speed: 1.36, sky: ['#8fa6d8', '#f1dbe2'], sun: 0.4 }
 ];
 /* Landschaft je Level: Hügel, Wald, Feld, Gras, dazu Kulisse (scene), Feldschmuck (deko) und Insekten (bugs) */
 const LANDS = [
@@ -110,16 +123,26 @@ const LANDS = [
   { hills: ['#b98397', '#94637f'], wood: ['#5d3f58', '#7a5169'], ridge: '#a8718c', field: ['#a5698c', '#8f587c', '#bd82a0'], soil: '#7d4c69',
     grass: ['#7f6a3c', '#6c5a35', '#9a7f45', '#8a4f6d'], root: '#443424', bloom: ['#d98ac0', '#f0c6dd'], scene: 'scheune', deko: '', bugs: 'libelle' },
   { hills: ['#8e86b8', '#6c6699'], wood: ['#3a3d66', '#4b5080'], ridge: '#7d7ca0', field: ['#7a7a9c', '#6a6b8e', '#8f8eb0'], soil: '#57587a',
-    grass: ['#4c6070', '#3e5062', '#5f7480', '#6b6a8e'], root: '#28344a', bloom: ['#cfd6ff', '#fff'], scene: 'tannen', deko: '', bugs: 'gluehwurm' }
+    grass: ['#4c6070', '#3e5062', '#5f7480', '#6b6a8e'], root: '#28344a', bloom: ['#cfd6ff', '#fff'], scene: 'tannen', deko: '', bugs: 'gluehwurm', night: true },
+  { hills: ['#a8cfdf', '#8dbdd2'], wood: ['#3f8a6a', '#5fa97f'], ridge: '#ecd9a0', field: ['#d9cf8a', '#c4bd74', '#e8dfa6'], soil: '#cdb878',
+    grass: ['#8fae5a', '#7a9c4c', '#b3c273', '#d6cc83'], root: '#5f7a3c', bloom: ['#fff', '#e88bb0'], scene: 'leuchtturm', deko: '', bugs: 'libelle', open: true },
+  { hills: ['#b5cf9f', '#8db87f'], wood: ['#3a7d5c', '#62a273'], ridge: '#a9c25e', field: ['#a3bf52', '#8fae45', '#c0d06b'], soil: '#809a3c',
+    grass: ['#6d9c3c', '#588734', '#8db54b', '#b0c65a'], root: '#3a5f25', bloom: ['#7a4fc0', '#fff', '#f2b52c'], scene: 'burg', deko: '', bugs: 'biene' },
+  { hills: ['#c9d3ea', '#adbcdc'], wood: ['#5b7597', '#8ea6c2'], ridge: '#f1f5fb', field: ['#e6edf7', '#d2ddec', '#fff'], soil: '#dbe5f1',
+    grass: ['#c3d2e6', '#a9bdd8', '#eef4fb', '#b9a98c'], root: '#7f97b8', bloom: ['#fff', '#d8e6f7'], scene: 'winter', deko: '', bugs: 'gluehwurm', night: true }
 ];
 const land = () => LANDS[lv % LANDS.length];
 /* Entfernung: size = Größe, pace = scheinbares Tempo, pts = Punkte, low = Startpunkt im Gras, hide = ab hier verdeckt */
 const NEAR = { pts: 1, size: 0.92, pace: 1, low: 0.92, hide: 0.78, far: false };
 const MID  = { pts: 2, size: 0.62, pace: 0.85, low: 0.9, hide: 0.78, far: false };
 const FAR  = { pts: 3, size: 0.38, pace: 0.7, low: 0.78, hide: 0.68, far: true };
-const SKY  = { pts: 5, size: 0.42, pace: 1, low: 0.78, hide: 0.68, far: true };   // Schwalben
+const GULL = { pts: 5, size: 0.62, pace: 1, low: 0.9, hide: 0.78, far: false };   // Möwen mit geklautem Eis
+const SKY  = { pts: -10, size: 0.42, pace: 1, low: 0.78, hide: 0.68, far: true };   // Schwalben
 const TREE = { pts: 3, size: 0.42, pace: 1, low: 0.78, hide: 0.68, far: true };   // Spatzen aus den Bäumen
-const isHen = b => b.d !== SKY && b.d !== TREE;
+const isHen = b => b.d !== SKY && b.d !== TREE && b.d !== GULL;
+const TALL = { dick: 114, duenn: 98, spatz: 62, schwalbe: 101, moewe: 97 };      // Platz über der Körpermitte samt Flügeln
+/* Maschinengewehr: ab Level MG.from (0 = Level 1), clip = Patronen im Magazin, burst = Patronen je Feuerstoß */
+const MG = { from: 5, clip: 30, burst: 5, beat: 0.065, pause: 0.14, load: 2.2, holes: 15 };
 /* Zugaben je Runde. Wer hier etwas ändert, passt MAX in worker.js an. */
 const BONUS = 12, SPARROWS = 8, PLANES = 3, HOLES = 5;   // Hühner aus dem Gras, Spatzen, Flieger, Treffer bis das Schriftband abfällt
 const BUGNAMES = { biene: 'Bienen', falter: 'Falter', marienkaefer: 'Marienkäfer', libelle: 'Libellen', gluehwurm: 'Glühwürmchen' };
@@ -132,6 +155,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const KINDS = {
   dick: { rx: 54, ry: 45, hx: 50, hy: -40, hr: 21, flap: 24, cross: 4.6 },
   duenn: { rx: 46, ry: 20, hx: 56, hy: -30, hr: 16, flap: 34, cross: 3.3 },
+  moewe: { rx: 44, ry: 20, hx: 44, hy: -14, hr: 15, flap: 9, cross: 4.4 },
   spatz: { rx: 30, ry: 20, hx: 26, hy: -12, hr: 14, flap: 38, cross: 3.8 },
   schwalbe: { rx: 34, ry: 16, hx: 30, hy: -8, hr: 13, flap: 26, cross: 3.1 }
 };
@@ -143,6 +167,10 @@ let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
 let aim = { x: 0, y: 0, seen: false };
 let won = false, fresh = true;   // fresh = ein neues Spiel beginnt, also nach dem Namen fragen
 let trees = [], bonus = 0, sparrows = 0, planes = 0, planeIn = 0, plane = null, chutes = [], idle = 0;
+let gulls = 0, gullIn = 0, topY = 0;                 // topY: Unterkante der Anzeigen, darüber fliegt niemand
+let gun = 'luft', ammo = MG.clip, burst = 0, burstIn = 0, held = false, loading = 0;
+try { if (localStorage.getItem('rebhuhn-waffe') === 'mg') gun = 'mg'; } catch {}
+const mg = () => gun === 'mg' && lv >= MG.from;
 /* Fortschritt: open = höchstes freies Level, die Rekorde stehen beim Spieler (me.best) */
 const save = { open: 0 };
 try {
@@ -217,7 +245,14 @@ const sound = {
   shot() { if (ac) { clip(ac.currentTime, 2.86, 0.42, 0.75); clip(ac.currentTime + 0.24, 3.36, 0.44, 1.1); } },
   takeoff() { if (ac) for (let i = 0; i < 9; i++) hiss(ac.currentTime + i * 0.055, 0.05, 0.4 - i * 0.03, 700); },
   rustle() { if (ac) for (let i = 0; i < 3; i++) hiss(ac.currentTime + i * 0.1, 0.09, 0.09, 4200); },
-  cackle(b) { if (ac) !isHen(b) ? chirp(ac.currentTime + 0.05) : cackle(ac.currentTime + 0.09, b.kind, 1.1 + b.d.size * 0.6); },
+  cackle(b) { if (ac) b.d === GULL ? sound.gull() : !isHen(b) ? chirp(ac.currentTime + 0.05) : cackle(ac.currentTime + 0.09, b.kind, 1.1 + b.d.size * 0.6); },
+  gull() { if (ac) [0, 0.2, 0.36].forEach((d, i) => {
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), t = ac.currentTime + 0.05 + d, len = i ? 0.14 : 0.2; o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 1.2;
+    o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1350, t + len * 0.35); o.frequency.linearRampToValueAtTime(820, t + len); o.connect(f).connect(env(t, len, 0.5)); o.start(t); o.stop(t + len);
+  }); },
+  round() { if (ac) { clip(ac.currentTime, 2.86, 0.13, 0.6, 1.25); hiss(ac.currentTime, 0.05, 0.4, 1500); } },
+  click() { if (ac) hiss(ac.currentTime, 0.025, 0.5, 3200); },
+  load() { if (ac) { const t = ac.currentTime; hiss(t, 0.05, 0.5, 1800); hiss(t + 0.9, 0.06, 0.5, 1100); clip(t + MG.load - 0.5, 3.36, 0.44, 1.1); } },
   tree() { if (ac) { for (let i = 0; i < 6; i++) hiss(ac.currentTime + i * 0.07, 0.12, 0.22 - i * 0.025, 3000 + i * 300); hiss(ac.currentTime, 0.05, 0.5, 900); } },
   rip() { if (ac) hiss(ac.currentTime, 0.07, 0.6, 2400); },
   oops() { if (ac) [330, 247, 185].forEach((f, i) => { const o = ac.createOscillator(), t = ac.currentTime + i * 0.13; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.16); o.connect(env(t, 0.18, 0.5)); o.start(t); o.stop(t + 0.18); }); },
@@ -311,6 +346,31 @@ const SCENES = {
     }
   }
 };
+Object.assign(SCENES, {
+  leuchtturm(x) {
+    x.fillStyle = '#3f93b8'; x.fillRect(0, H * 0.6, W, H * 0.1); x.fillStyle = '#ffffff55'; for (let i = 0; i < 26; i++) x.fillRect(rnd(0, W), H * rnd(0.607, 0.655), rnd(18, 60) * S, 2 * S);
+    x.save(); x.translate(W * 0.6, H * 0.62); x.scale(H / 640, H / 640); poly(x, '#7a4320', -30, -4, 34, -4, 24, 10, -22, 10); poly(x, '#fffaf0', -2, -10, -2, -74, -32, -10); poly(x, '#e8574a', 3, -10, 3, -66, 28, -10); x.restore();
+    x.save(); x.translate(W * 0.15, H * 0.69); x.scale(H / 640, H / 640); poly(x, '#8d8576', -70, 4, -48, -24, -10, -34, 36, -28, 66, 4);
+    for (let i = 0; i < 6; i++) { const a = 25 - i * 2, b = a - 2; poly(x, i % 2 ? '#d1351b' : '#fffaf0', -a, -28 - i * 25, a, -28 - i * 25, b, -53 - i * 25, -b, -53 - i * 25); }
+    poly(x, '#3b231422', 5, -28, 25, -28, 13, -178, 3, -178); x.fillStyle = '#3b2f3a'; x.fillRect(-20, -184, 40, 6); x.fillStyle = '#ffe58a'; x.fillRect(-11, -206, 22, 22); x.fillStyle = '#3b2f3a'; x.fillRect(-1.5, -206, 3, 22); poly(x, '#a5230a', -16, -206, 0, -224, 16, -206); x.restore();
+    tree(x, W * 0.89, H * 0.695, H * 0.27, '#6b4a2c', '#2f7a5c', '#4a9a70', '#7cbd86');
+  },
+  burg(x) {
+    x.save(); x.translate(W * 0.2, H * 0.675); x.scale(H / 640, H / 640); poly(x, '#7f9f5a', -130, 6, -80, -26, 80, -26, 130, 6);
+    const wall = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b - h, w, h); for (let i = 0; i * 12 < w - 4; i++) x.fillRect(a + i * 12, b - h - 7, 7, 8); };
+    wall(-70, -20, 140, 56, '#b9ac9c'); wall(-86, -18, 34, 92, '#a5988a'); wall(52, -18, 34, 92, '#a5988a'); wall(-20, -40, 40, 98, '#c7bbab');
+    for (const [a, b] of [[-69, -117], [69, -117], [0, -145]]) { poly(x, '#a5462a', a - 22, b, a, b - 40, a + 22, b); x.strokeStyle = '#4a2f1b'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, b - 40); x.lineTo(a, b - 58); x.stroke(); poly(x, '#fbd84a', a, b - 58, a + 17, b - 52, a, b - 46); }
+    x.fillStyle = '#5b3a22'; x.beginPath(); x.arc(0, -36, 13, Math.PI, 0); x.lineTo(13, -20); x.lineTo(-13, -20); x.fill(); x.fillStyle = '#4a3f45'; for (const [a, b] of [[-69, -80], [69, -80], [0, -104], [-38, -52], [38, -52]]) { x.beginPath(); x.roundRect(a - 4, b, 8, 15, 4); x.fill(); } x.restore();
+    tree(x, W * 0.8, H * 0.69, H * 0.3, '#6b4a2c', '#2f7a48', '#4f9d58', '#86c26c'); tree(x, W * 0.95, H * 0.69, H * 0.24, '#6b4a2c', '#3a7d3e', '#5aa351', '#94c767');
+  },
+  winter(x) {
+    for (let i = 0; i < 3; i++) { x.strokeStyle = ['#a8f0d444', '#c9b6ff44', '#a8f0d433'][i]; x.lineWidth = H * 0.05; x.beginPath(); for (let u = 0; u <= W + 20; u += 20) x.lineTo(u, H * (0.16 + i * 0.07) + Math.sin(u / W * 6 + i) * H * 0.035); x.stroke(); }   // Polarlicht
+    for (const [a, b] of [[0.06, 0.36], [0.17, 0.28], [0.8, 0.27], [0.92, 0.42]]) {
+      const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; trees.push({ x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#fff', '#dfe9f5', '#3f6b63'], bark: '#4a3a38' }); poly(x, '#4a3a38', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
+      for (let i = 0; i < 4; i++) { const y = by - h * (0.1 + i * 0.2), q = w * (1 - i * 0.2); poly(x, '#3f6b63', tx - q, y, tx, y - h * 0.32, tx + q, y); poly(x, '#f6faff', tx - q * 0.62, y - h * 0.12, tx, y - h * 0.32, tx + q * 0.62, y - h * 0.12, tx + q * 0.3, y - h * 0.09, tx, y - h * 0.13, tx - q * 0.3, y - h * 0.09); }
+    }
+  }
+});
 const DEKO = {
   sonnenblume(x, cx, by, q) {
     x.strokeStyle = '#3f7a2c'; x.lineWidth = 6 * q; x.beginPath(); x.moveTo(cx, by + 40 * q); x.quadraticCurveTo(cx - 6 * q, by - 20 * q, cx, by - 60 * q); x.stroke();
@@ -361,9 +421,9 @@ function resize() {
     const sky = x.createLinearGradient(0, 0, 0, H * 0.7);
     sky.addColorStop(0, LEVELS[lv].sky[0]); sky.addColorStop(1, LEVELS[lv].sky[1]);
     x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    if (A.scene === 'tannen') for (let i = 0; i < 70; i++) { x.fillStyle = '#fff' + pick(['5', '9', 'd']); x.beginPath(); x.arc(rnd(0, W), rnd(0, H * 0.45), rnd(0.8, 2) * S, 0, 7); x.fill(); }
+    if (A.night) for (let i = 0; i < 70; i++) { x.fillStyle = '#fff' + pick(['5', '9', 'd']); x.beginPath(); x.arc(rnd(0, W), rnd(0, H * 0.45), rnd(0.8, 2) * S, 0, 7); x.fill(); }
     x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(W * 0.78, H * LEVELS[lv].sun, 46 * S, 0, 7); x.fill();
-    if (A.scene === 'tannen') { x.fillStyle = '#d9cfd6'; for (const [a, b, q] of [[-14, -8, 9], [12, 10, 12], [-6, 20, 6], [16, -16, 5]]) { x.beginPath(); x.arc(W * 0.78 + a * S, H * LEVELS[lv].sun + b * S, q * S, 0, 7); x.fill(); } }   // Mond
+    if (A.night) { x.fillStyle = '#d9cfd6'; for (const [a, b, q] of [[-14, -8, 9], [12, 10, 12], [-6, 20, 6], [16, -16, 5]]) { x.beginPath(); x.arc(W * 0.78 + a * S, H * LEVELS[lv].sun + b * S, q * S, 0, 7); x.fill(); } }   // Mond
     x.fillStyle = '#ffffff99';
     for (const [cx, cy, r] of [[0.16, 0.2, 26], [0.9, 0.17, 24]])
       for (const [dx, q] of [[-1.5, 0.7], [-0.5, 1.1], [0.7, 0.9], [1.7, 0.6]]) { x.beginPath(); x.ellipse(W * cx + dx * r * S, H * cy, r * q * 1.4 * S, r * q * 0.62 * S, 0, 0, 7); x.fill(); }
@@ -371,7 +431,7 @@ function resize() {
     ridge(x, H * 0.61, H * 0.025, 11, A.hills[1]);
     for (let i = 0; i < 16; i++) {                     // Waldrand
       const tx = W * (i / 15) + rnd(-20, 20), r = rnd(18, 34) * S, ty = H * 0.63;
-      if (i > 5 && i < 9) continue;
+      if (A.open || (i > 5 && i < 9)) continue;
       trees.push({ x: tx, y: ty - r * 0.6, rx: r, ry: r * 1.15, c: A.wood, bark: '#5b4028' });
       x.fillStyle = A.wood[0]; x.beginPath(); x.ellipse(tx, ty - r * 0.6, r, r * 1.15, 0, 0, 7); x.fill();
       x.fillStyle = A.wood[1]; x.beginPath(); x.ellipse(tx + r * 0.25, ty - r * 0.9, r * 0.6, r * 0.65, 0, 0, 7); x.fill();
@@ -388,6 +448,7 @@ function resize() {
   bugs = Array.from({ length: Math.round(Math.max(6, Math.min(12, W / 110))) }, (_, i) => ({ x: rnd(0, W), y: H * rnd(0.6, 0.86), a: rnd(0, 6), b: rnd(0, 6), v: rnd(0.7, 1.3) * (i % 2 ? 1 : -1) }));
   if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (ow && plane) { plane.x *= W / ow; plane.vx *= W / ow; plane.y *= H / oh; if (plane.band) { plane.band.x *= W / ow; plane.band.y *= H / oh; } }
+  if (mode === 'play') measure();
   if (!aim.seen) { aim.x = W / 2; aim.y = H * 0.35; }
 }
 
@@ -486,6 +547,26 @@ function drawSparrow(x, y, scale, dir, o) {
   g.restore();
 }
 
+function drawIce(z = 1) {
+  g.save(); g.scale(z, z); poly(g, '#d9973f', -8, 0, 8, 0, 0, 27); g.strokeStyle = '#a86a22'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5, 3); g.lineTo(2, 19); g.moveTo(5, 3); g.lineTo(-2, 19); g.stroke();
+  for (const [a, b, c] of [[-5, -4, '#f58fb0'], [5, -4, '#fff1c9'], [0, -12, '#8a5230']]) { g.fillStyle = c; g.beginPath(); g.arc(a, b, 7.5, 0, 7); g.fill(); } g.restore();
+}
+function drawGull(x, y, scale, dir, o) {
+  const t = o.t, hit = o.hit, flap = hit ? Math.sin(t * 38) * 0.6 : Math.sin(t * 9) * 0.75 + 0.15;
+  const el = (cx, cy, a, b, c, w = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, w, 0, 7); g.fill(); };
+  const wing = (wx, c, tip) => { g.save(); g.translate(wx, -8); g.scale(1, -flap); g.fillStyle = c; g.beginPath(); g.moveTo(18, 0); g.quadraticCurveTo(20, 46, -8, 60); g.quadraticCurveTo(-22, 76, -48, 82); g.quadraticCurveTo(-32, 50, -20, 0); g.fill(); g.fillStyle = tip; g.beginPath(); g.moveTo(-14, 64); g.quadraticCurveTo(-26, 77, -48, 82); g.quadraticCurveTo(-40, 68, -35, 56); g.fill(); g.restore(); };
+  g.save(); g.translate(x, y); g.scale(dir * scale, scale); g.rotate(o.rot || 0);
+  wing(8, '#a9b6c1', '#22282e'); poly(g, '#fff', -34, -6, -68, -11, -66, 6, -32, 9);
+  el(0, 0, 44, 19, '#fff'); el(-4, 8, 36, 10, '#dfe6ea'); el(40, -13, 17, 15, '#fff'); el(22, -6, 20, 13, '#fff', -0.4);
+  g.strokeStyle = '#f0a020'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (const q of [-16, -6]) { g.moveTo(q, 16); g.lineTo(q - 14, 22 + (hit ? Math.sin(t * 30 + q) * 7 : 0)); } g.stroke();
+  poly(g, '#f0a020', 54, -18, 80, -12, 78, -5, 52, -8); el(74, -7, 3.5, 2.5, '#d1351b');
+  if (!hit) { g.save(); g.translate(74, 2); g.rotate(0.12); drawIce(1.15); g.restore(); }
+  if (hit) for (const ex of [34, 52]) { el(ex, -29, 13.5, 14.5, '#3b2314'); el(ex, -29, 11, 12, '#fff'); el(ex + Math.sin(t * 28) * 2.5, -28, 3.5, 3.5, '#1c100a'); }
+  else { el(45, -17, 3.4, 3.4, '#1c100a'); g.strokeStyle = '#5a6670'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(37, -25); g.lineTo(50, -21); g.stroke(); }     // frecher Blick
+  wing(-2, '#c3ced7', '#2b3238');
+  g.restore();
+}
+
 /* ---------- Doppeldecker mit Schriftband ---------- */
 const SLOGAN = 'ChickenShoot.herrmanno.de';
 function makeBand() {
@@ -500,7 +581,7 @@ const bandWave = (u, h) => calm.matches ? 0 : Math.sin(u / (38 * S) - time * 6) 
 function sendPlane(withBand) {
   const dir = Math.random() < 0.5 ? 1 : -1, z = 0.85 * S, band = withBand ? makeBand() : null, len = band ? band.w + 100 * z : 0, secs = band ? 13 : 8;
   planes--; planeIn = rnd(16, 28);
-  plane = { dir, z, d: { size: 0.85 }, x: dir > 0 ? -75 * z : W + 75 * z, y: Math.max(140, H * rnd(0.2, 0.3)), vx: dir * (W + len + 150 * z) / secs, vy: 0, rot: 0, t: 0, len, band, st: 'fly', drone: sound.drone(secs + 1) };
+  plane = { dir, z, d: { size: 0.85 }, x: dir > 0 ? -75 * z : W + 75 * z, y: Math.max(topY + 62 * S, H * rnd(0.2, 0.3)), vx: dir * (W + len + 150 * z) / secs, vy: 0, rot: 0, t: 0, len, band, st: 'fly', drone: sound.drone(secs + 1) };
   if (band) { band.x = bandX(plane); band.y = plane.y; }
 }
 const bandX = p => p.dir > 0 ? p.x - 100 * p.z - p.band.w : p.x + 100 * p.z;      // linker Rand des Bandes
@@ -534,7 +615,7 @@ function shootPlane() {
   for (let i = 0; i < 14; i++) { const q = (i % 2 ? 6 : 11) * S * rnd(0.85, 1.15), a = i / 14 * Math.PI * 2; B.ctx.lineTo(hx + Math.cos(a) * q, hy + Math.sin(a) * q); }
   B.ctx.fill(); B.holes++; sound.rip();
   for (let i = 0; i < 6; i++) bits.push({ x, y: aim.y, z: 0.6, vx: rnd(-90, 90) * S, vy: rnd(-90, 20) * S, r: rnd(0, 6), vr: rnd(-6, 6), life: rnd(0.6, 1.2), c: pick(['#fffaf0', '#d1451b']) });
-  if (B.holes >= HOLES) { B.free = true; B.vy = 0; points(10, Math.max(50, Math.min(W - 50, x)), B.y); sound.win(); }
+  if (B.holes >= (mg() ? MG.holes : HOLES)) { B.free = true; B.vy = 0; points(10, Math.max(50, Math.min(W - 50, x)), B.y); sound.win(); }
   return true;
 }
 function drawPlane() {
@@ -672,12 +753,15 @@ function takeName() {
 
 /* ---------- Spielablauf ---------- */
 /* Ohne at: planmäßiger Abflug. Mit at: an dieser Stelle aufgescheucht; extraHen = Zugabe nach dem letzten planmäßigen Huhn */
+const roof = (kind, d) => topY + TALL[kind] * d.size * S + 6;                      // so hoch darf die Körpermitte
+const under = (y, kind, d, air = 0) => { const m = roof(kind, d) + air; return y > m ? y : m + rnd(0, 0.09) * H; };
+const right = () => mg() ? W - 230 : W - 30;                                      // unten rechts sitzt der Nachladeknopf
 function spawn(at, extraHen) {
   const L = LEVELS[lv], dir = at === undefined ? (Math.random() < 0.5 ? 1 : -1) : Math.random() < 0.5 + (0.5 - at / W) * 0.9 ? 1 : -1, off = rnd(0.05, 0.42) * W;
   const d = Math.random() < L.far ? FAR : Math.random() < 0.5 ? MID : NEAR;
   const kind = Math.random() < 0.5 ? 'dick' : 'duenn';
   if (extraHen) bonus--; else launched++;
-  birds.push({ kind, dir, d, plan: !extraHen, x: at !== undefined ? Math.max(30, Math.min(W - 30, at)) : dir > 0 ? off : W - off, y: H * d.low, low: H * d.low, high: H * (d.far ? rnd(0.24, 0.52) : rnd(0.16, 0.45)),
+  birds.push({ kind, dir, d, plan: !extraHen, x: Math.max(30, Math.min(right(), at !== undefined ? at : dir > 0 ? off : W - off)), y: H * d.low, low: H * d.low, high: under(H * (d.far ? rnd(0.24, 0.52) : rnd(0.16, 0.45)), kind, d, 14 * d.size * S),
     vx: dir * Math.max(W / KINDS[kind].cross, 165 * S) * d.pace * L.speed, vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'sit' });
   birds.sort((a, b) => a.d.size - b.d.size);
   // Vögel fliegen in Trupps auf, die Pausen dazwischen verteilen alle auf die Zeit
@@ -685,11 +769,11 @@ function spawn(at, extraHen) {
   else { troop = Math.floor(rnd(0, L.max / 2 + 1)); gap = Math.max(0.3, (left - 9) / Math.max(1, L.birds - launched) * (troop + 1) * rnd(0.7, 1.15)); }
   sound.rustle();
 }
-function swallow() {
-  const L = LEVELS[lv], dir = Math.random() < 0.5 ? 1 : -1, z = SKY.size * S, y = H * rnd(0.24, 0.42);
-  extra--; extraIn = left / (extra + 1.5) * rnd(0.7, 1.1);
-  birds.push({ kind: 'schwalbe', dir, d: SKY, x: dir > 0 ? -90 * z : W + 90 * z, y, low: H * SKY.low, high: y,
-    vx: dir * Math.max(W / KINDS.schwalbe.cross, 190 * S) * L.speed, vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'fly' });
+/* Schwalben (nicht abschießen!) und Möwen kommen von der Seite */
+function guest(kind, d) {
+  const L = LEVELS[lv], dir = Math.random() < 0.5 ? 1 : -1, z = d.size * S, y = under(H * (d === SKY ? rnd(0.24, 0.42) : rnd(0.2, 0.46)), kind, d, H * (d === SKY ? 0.068 : 0.03));
+  birds.push({ kind, dir, d, x: dir > 0 ? -100 * z : W + 100 * z, y, low: H * d.low, high: y,
+    vx: dir * Math.max(W / KINDS[kind].cross, (d === SKY ? 190 : 140) * S) * (d === SKY ? L.speed : 1), vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'fly' });
   birds.sort((a, b) => a.d.size - b.d.size);
 }
 /* Schuss ins Gras: Ist gerade kein Huhn zu sehen, fliegen ein paar auf */
@@ -710,7 +794,7 @@ function shakeTree() {
   sound.tree();
   if (birds.filter(b => b.d === TREE).length < 2) for (let n = Math.min(sparrows, 2 + Math.floor(rnd(0, 2))); n > 0; n--) {
     const dir = Math.random() < 0.5 + (0.5 - q.x / W) * 1.6 ? 1 : -1; sparrows--;
-    birds.push({ kind: 'spatz', dir, d: TREE, x: q.x + rnd(-0.4, 0.4) * q.rx, y: q.y, low: q.y, high: H * rnd(0.2, 0.42), vx: dir * Math.max(W / KINDS.spatz.cross, 160 * S) * rnd(0.85, 1.15) * LEVELS[lv].speed, vy: 0, rot: 0, t: -rnd(0, 0.35), wob: rnd(0, 6), st: 'fly' });
+    birds.push({ kind: 'spatz', dir, d: TREE, x: q.x + rnd(-0.4, 0.4) * q.rx, y: q.y, low: q.y, high: under(H * rnd(0.2, 0.42), 'spatz', TREE, 14 * TREE.size * S), vx: dir * Math.max(W / KINDS.spatz.cross, 160 * S) * rnd(0.85, 1.15) * LEVELS[lv].speed, vy: 0, rot: 0, t: -rnd(0, 0.35), wob: rnd(0, 6), st: 'fly' });
   }
   birds.sort((a, b) => a.d.size - b.d.size);
   return true;
@@ -722,11 +806,13 @@ function points(n, x, y) {
 }
 function begin(restore) {
   const L = LEVELS[lv];
-  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; sparrows = SPARROWS; planes = PLANES; }
-  quiet(); plane = null; chutes = []; idle = 0; planeIn = rnd(9, 18); for (const b of bugs) b.off = 0;
+  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; gulls = L.extra; ammo = MG.clip; sparrows = SPARROWS; planes = PLANES; }
+  quiet(); plane = null; chutes = []; idle = 0; planeIn = rnd(9, 18); burst = loading = 0; held = false; gullIn = left / (gulls + 1.5) * rnd(0.35, 0.8); for (const b of bugs) b.off = 0;
   gap = 0.8; troop = 1; extraIn = left / (extra + 1.5) * rnd(0.6, 1); pops = []; birds = []; bits = []; shot = null;
-  mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur(); hud();
+  mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur(); hud(); measure();
 }
+/* Rekorde aus früheren Fassungen: Wer das letzte Level schon geschafft hat, darf in die neuen */
+function unlock() { while (save.open < LEVELS.length - 1 && players.concat(me).some(q => (q.best[save.open] || 0) >= LEVELS[save.open].goal)) save.open++; }
 function start() { if (!takeName()) return; audio(); stopBand(); begin(); }
 function finish() {
   const L = LEVELS[lv], record = score > (me.best[lv] || 0), end = lv === LEVELS.length - 1;
@@ -737,7 +823,7 @@ function finish() {
   keep();
   $('panel').hidden = false;
   $('title').textContent = won ? (end ? 'Alle Level geschafft!' : `Level ${lv + 1} geschafft!`) : 'Die Hühner feiern!';
-  $('text').textContent = `${score} ${score === 1 ? 'Punkt' : 'Punkte'} mit ${shots} ${shots === 1 ? 'Treffer' : 'Treffern'}. ` + (won ? (record ? 'Neuer Rekord!' : `Rekord: ${me.best[lv]}.`) : `Sie sind dir entwischt: Du brauchst ${L.goal} Punkte.`);
+  $('text').textContent = `${score} ${score === 1 ? 'Punkt' : 'Punkte'} mit ${shots} ${shots === 1 ? 'Treffer' : 'Treffern'}. ` + (won ? (record ? 'Neuer Rekord!' : `Rekord: ${me.best[lv]}.`) : `Sie sind dir entwischt: Du brauchst ${L.goal} Punkte.`) + (won && lv + 1 === MG.from ? ' Ab jetzt kannst du auch das Maschinengewehr wählen.' : '');
   const said = $('text').textContent;
   if (online && me.name && score) report().then(d => { if (mode === 'end' && d.platz && $('text').textContent === said) $('text').textContent += ` Platz ${d.platz} in der Rangliste.`; }).catch(() => {});
   if (!won) startBand();
@@ -752,16 +838,23 @@ function choose(i) {
 function intro() {
   const L = LEVELS[lv];
   $('title').textContent = lv ? `Level ${lv + 1}: ${L.name}` : 'Rebhuhnjagd';
-  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Schwalben 5. Schüsse in Gras und Bäume scheuchen Vögel auf. Abzug: ${BUGNAMES[land().bugs]} 1, Doppeldecker 10. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
+  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
   $('go').textContent = 'Los geht’s';
+}
+function measure() { topY = Math.max(...['board', 'clock', 'sound', 'full'].map(i => $(i).getBoundingClientRect().bottom)); }
+function showAmmo() {
+  $('ammo').hidden = !(mode === 'play' && mg()); $('rounds').textContent = ammo;
+  $('ammo').classList.toggle('empty', ammo < MG.burst && !loading); $('loadtext').textContent = loading ? 'Lädt …' : 'Nachladen';
 }
 function hud() {
   const play = mode === 'play', s = Math.ceil(left);
   const goal = LEVELS[lv].goal;
+  $('version').hidden = mode !== 'start'; $('guns').hidden = play || lv < MG.from; showAmmo();
+  for (const b of $('guns').children) b.setAttribute('aria-pressed', b.dataset.gun === gun);
   $('board').hidden = !play; askName(); $('score').textContent = score;
   $('bar').style.width = Math.min(100, score / goal * 100) + '%';
   $('board').classList.toggle('done', score >= goal);
-  $('info').textContent = `Level ${lv + 1}: ` + (score >= goal ? 'Ziel geschafft!' : `Ziel ${goal}`);
+  $('info').textContent = `Level ${lv + 1}: ` + (score >= goal ? 'geschafft!' : `Ziel ${goal}`);
   $('clock').textContent = play ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
   $('clock').classList.toggle('low', play && s <= 10);
 }
@@ -774,8 +867,33 @@ function muzzle() {
 }
 function fire(e) {
   aim = { x: e.clientX, y: e.clientY, seen: true, touch: e.pointerType !== 'mouse' };
-  if (mode !== 'play' || e.button > 0 || reload > 0) return;
-  audio(); reload = RELOAD; sound.shot();
+  if (mode !== 'play') return;
+  if (mg()) { if (e.button === 2) return refill(); if (e.button > 0) return; audio(); held = true; return pull(); }
+  if (e.button > 0 || reload > 0) return;
+  audio(); reload = RELOAD; sound.shot(); impact();
+}
+/* Maschinengewehr: Tippen löst einen Feuerstoß aus, Festhalten einen nach dem anderen */
+function pull() {
+  if (burst || loading) return;
+  if (ammo < MG.burst) { held = false; sound.click(); return showAmmo(); }
+  ammo -= MG.burst; burst = MG.burst; burstIn = 0; showAmmo();
+}
+function refill() {
+  if (mode !== 'play' || !mg() || loading || burst || ammo === MG.clip) return;
+  audio(); loading = MG.load; held = false; sound.load(); showAmmo();
+}
+function rattle(dt) {
+  if (loading && (loading = Math.max(0, loading - dt)) === 0) { ammo = MG.clip; showAmmo(); }
+  if (burst) {
+    burstIn -= dt;
+    while (burst && burstIn <= 0) {
+      const mid = aim; aim = { ...aim, x: aim.x + rnd(-13, 13) * S, y: aim.y + rnd(-13, 13) * S };      // streut etwas
+      sound.round(); impact(); aim = mid; burst--; burstIn += burst ? MG.beat : MG.pause;
+    }
+  } else if (burstIn > 0) burstIn -= dt;
+  else if (held) pull();
+}
+function impact() {
   const m = muzzle(); shot = { x: m.x, y: m.y, tx: aim.x, ty: aim.y, t: 0 };
   // Vordere Vögel zuerst; ein Schuss trifft höchstens einen
   for (let i = birds.length - 1; i >= 0; i--) {
@@ -783,9 +901,11 @@ function fire(e) {
     if (b.st !== 'fly' || b.y > H * b.d.hide) continue;
     const dx = (aim.x - b.x) * b.dir - 8 * z, dy = aim.y - b.y + 8 * z;          // Kopf zählt mit
     if ((dx / ((k.rx + 18) * z + pad)) ** 2 + (dy / ((k.ry + 18) * z + pad)) ** 2 > 1) continue;
-    b.st = 'hit'; b.t = 0; b.say = !isHen(b) ? 'Piiiep!' : pick(['Gack!', 'Buk-buk-gaaack!', 'Gaaack!', 'Buk-gaaack!']);
-    shots++; points(b.d.pts, b.x, b.y);
-    feathers(b.x, b.y, 14, b.d === SKY ? ['#24407f', '#35589f', '#fbf3df'] : b.d === TREE ? ['#8a5a34', '#a87546', '#eadcc0'] : ['#b4532a', '#a8a196', '#e6dcc6', '#8a6238'], b.d.size);
+    b.st = 'hit'; b.t = 0; b.say = b.d === GULL ? 'Mein Eis!' : !isHen(b) ? 'Piiiep!' : pick(['Gack!', 'Buk-buk-gaaack!', 'Gaaack!', 'Buk-gaaack!']);
+    if (b.d.pts > 0) shots++; points(b.d.pts, b.x, b.y);
+    if (b.d === SKY) sound.oops();
+    if (b.d === GULL) bits.push({ k: 'ice', x: b.x + b.dir * 74 * b.d.size * S, y: b.y, z: b.d.size * 1.15, vx: b.vx * 0.25, vy: -110 * S, r: 0, vr: b.dir * 2.5, life: 2, c: '' });
+    feathers(b.x, b.y, 14, b.d === SKY ? ['#24407f', '#35589f', '#fbf3df'] : b.d === GULL ? ['#fff', '#c3ced7', '#dfe6ea'] : b.d === TREE ? ['#8a5a34', '#a87546', '#eadcc0'] : ['#b4532a', '#a8a196', '#e6dcc6', '#8a6238'], b.d.size);
     sound.cackle(b);
     return;
   }
@@ -806,7 +926,7 @@ function update(dt, real) {
   for (const b of bits) {
     if (b.k === 'smoke') { b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * S * dt; b.life -= dt; continue; }
     if (b.k === 'leaf') b.x += Math.sin(b.life * 5 + b.r) * 26 * S * dt;
-    b.vy += (b.k === 'leaf' ? 150 : b.k === 'twig' ? 620 : 230) * S * b.z * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
+    b.vy += (b.k === 'leaf' ? 150 : b.k === 'twig' || b.k === 'ice' ? 620 : 230) * S * b.z * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
   bits = bits.filter(b => b.life > 0);
   for (const q of pops) q.t += dt;
   pops = pops.filter(q => q.t < 1.1);
@@ -816,6 +936,7 @@ function update(dt, real) {
   left = Math.max(0, left - real);
   if (Math.ceil(left) !== before) hud();
   if (left <= 0) return finish();
+  if (mg()) rattle(dt);
   // Alle Hühner durch: kurz Zeit, noch welche aus dem Gras zu scheuchen
   if (launched >= L.birds && !birds.length && !plane) { idle += dt; if (bonus <= 0 || idle > 6) return finish(); } else idle = 0;
   planeIn -= dt; if (!plane && planes > 0 && planeIn <= 0 && left > 9) sendPlane(Math.random() < 0.6);
@@ -824,7 +945,9 @@ function update(dt, real) {
   if (!birds.length) gap = Math.min(gap, 1.2);   // nie lange Leerlauf
   if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit' && isHen(b)).length < L.max) spawn();
   extraIn -= dt;
-  if (extraIn <= 0 && extra > 0 && launched < L.birds) swallow();
+  if (extraIn <= 0 && extra > 0 && launched < L.birds) { extra--; extraIn = left / (extra + 1.5) * rnd(0.7, 1.1); guest('schwalbe', SKY); }
+  gullIn -= dt;
+  if (gullIn <= 0 && gulls > 0 && launched < L.birds) { gulls--; gullIn = left / (gulls + 1.5) * rnd(0.7, 1.1); guest('moewe', GULL); }
   for (const b of birds) fly(b, dt);
   birds = birds.filter(b => !b.gone);
 }
@@ -834,13 +957,16 @@ function fly(b, dt) {
     if (b.t > 0.45) { b.st = 'fly'; b.t = 0; sound.takeoff(); feathers(b.x, H * (b.d.far ? 0.68 : 0.76), 5, land().grass, b.d.size); }
   } else if (b.st === 'fly') {
     const old = b.y;
-    b.x += b.vx * dt * (b.d === SKY ? 1 : Math.min(1, 0.35 + Math.max(0, b.t)));
+    b.x += b.vx * dt * (b.d === SKY || b.d === GULL ? 1 : Math.min(1, 0.35 + Math.max(0, b.t)));
     b.y = b.high + (b.low - b.high) * Math.exp(-Math.max(0, b.t) * 2.1) + Math.sin(b.t * 3 + b.wob) * 14 * z * Math.max(0, Math.min(1, b.t));
     if (b.d === SKY) b.y = b.high + (Math.sin(b.t * 3.4 + b.wob) * 0.05 + Math.sin(b.t * 6.1) * 0.018) * H;   // Bögen am Himmel
+    if (b.d === GULL) b.y = b.high + Math.sin(b.t * 1.7 + b.wob) * 0.03 * H;
+    b.y = Math.max(b.y, roof(b.kind, b.d));      // nie hinter Punkte, Uhr und Knöpfe
     b.rot = Math.max(-0.6, Math.min(0.3, (b.y - old) / dt / 700));
     b.gone = b.x < -110 * z || b.x > W + 110 * z;
   } else if (b.t < 0.75) {                    // staunen und gackern
     b.x = Math.max(60 * z, Math.min(W - 60 * z, b.x + b.vx * dt * 0.12)); b.rot *= 0.9;
+    if (mg() && b.x > right()) b.x += (right() - b.x) * dt * 5;
   } else {                                    // ins Gras plumpsen
     b.vy += 950 * z * dt; b.y += b.vy * dt; b.x += b.vx * dt * 0.2; b.rot += 3.2 * dt;
     b.gone = b.y > H * b.d.low + 60 * z;
@@ -849,7 +975,7 @@ function fly(b, dt) {
 
 /* ---------- Zeichnen ---------- */
 function bubble(b) {
-  const z = b.d.size * S, size = Math.max(17, 25 * z), q0 = size / 25, up = b.y > 90 * z + 60 * q0;
+  const z = b.d.size * S, size = Math.max(17, 25 * z), q0 = size / 25, up = b.y > topY + 90 * z + 60 * q0;
   g.font = `${size}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const w = g.measureText(b.say).width + 30 * q0, h = 46 * q0;
   const x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, b.x + b.dir * 30 * z)), y = b.y + (up ? -1 : 1) * (80 * z + 32 * q0);
@@ -857,7 +983,21 @@ function bubble(b) {
   const q = up ? 1 : -1; g.beginPath(); g.moveTo(b.x + b.dir * 26 * z, y + q * h * 0.4); g.lineTo(b.x + b.dir * 50 * z, y + q * h * 0.85); g.lineTo(b.x + b.dir * (26 * z + 20 * q0), y + q * h * 0.4); g.fill();
   g.fillStyle = '#d1451b'; g.fillText(b.say, x, y + 1);
 }
+function drawMG() {
+  const m = muzzle(), kick = burst ? rnd(4, 13) : 0, p = loading ? 1 - loading / MG.load : 0, dip = loading ? Math.sin(p * Math.PI) : 0;
+  const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  g.save(); g.translate(m.px, m.py); g.rotate(m.a + dip * 0.22); g.scale(S, S); g.translate(0, kick + dip * 46);
+  if (burst && shot && shot.t < 0.05) { g.fillStyle = '#ffd75a'; g.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 11 : rnd(24, 38), a = i / 12 * Math.PI * 2; g.lineTo(Math.cos(a) * q, -244 + Math.sin(a) * q); } g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -244, 9, 0, 7); g.fill(); }
+  box(-6, -236, 12, 90, 3, '#1f2426'); box(-13, -216, 26, 112, 8, '#3c4548'); box(-13, -216, 8, 112, 6, '#75838a');       // Lauf im Kühlmantel
+  for (let i = 0; i < 5; i++) for (const q of [-5, 5]) { g.fillStyle = '#1f2426'; g.beginPath(); g.ellipse(q, -202 + i * 20, 3, 5.5, 0, 0, 7); g.fill(); }
+  box(-9, -240, 18, 12, 4, '#1f2426'); box(-2, -250, 4, 12, 2, '#1f2426');
+  if (!loading || p > 0.45) { g.save(); g.translate(loading ? -90 * (1 - Math.min(1, (p - 0.45) / 0.25)) : 0, 0); g.fillStyle = '#4c5b2c'; g.beginPath(); g.arc(-34, -66, 32, 0, 7); g.fill(); g.fillStyle = '#6b7d3f'; g.beginPath(); g.arc(-34, -66, 22, 0, 7); g.fill(); g.fillStyle = '#e2b13c'; for (let i = 0; i < 6; i++) if (i < (loading ? 6 : ammo / 5)) { const a = i * 1.047 - 1.57; g.beginPath(); g.arc(-34 + Math.cos(a) * 15, -66 + Math.sin(a) * 15, 4.6, 0, 7); g.fill(); } g.restore(); }   // Trommel, je Punkt ein Feuerstoß
+  box(-19, -110, 38, 120, 7, '#2f3538'); box(-19, -110, 11, 120, 6, '#6d787b'); box(17, -88, 12, 9, 4, '#1f2426');
+  g.fillStyle = '#7a4320'; g.beginPath(); g.moveTo(-17, 4); g.lineTo(17, 4); g.lineTo(27, 60); g.lineTo(-27, 60); g.fill();
+  g.restore();
+}
 function drawGun() {
+  if (mg()) return drawMG();
   // Ablauf nach dem Schuss: Rückstoß, Vorderschaft zurück, wieder vor
   const p = reload > 0 ? 1 - reload / RELOAD : 1, m = muzzle(), kick = Math.max(0, 1 - p / 0.25) ** 2 * 30;
   const load = p > 0.3 && p < 0.95 ? Math.sin((p - 0.3) / 0.65 * Math.PI) : 0, slide = load * 42;
@@ -877,18 +1017,18 @@ function drawGun() {
 function drawAim() {
   if (mode !== 'play') return;
   const { x, y } = aim, r = 21;
-  const ready = reload <= 0;
+  const full = mg() ? MG.load : RELOAD, wait = mg() ? loading : reload, ready = wait <= 0 && (!mg() || burst > 0 || ammo >= MG.burst);
   for (const [c, w] of [['#fff', 6], [ready ? '#d1451b' : '#6d6a62', 3]]) {
     g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7);
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * 11, y + b * 11); g.lineTo(x + a * 30, y + b * 30); }
     g.stroke();
   }
-  if (!ready) { g.strokeStyle = '#d1451b'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + (1 - reload / RELOAD) * Math.PI * 2); g.stroke(); }
+  if (wait > 0) { g.strokeStyle = '#d1451b'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + (1 - wait / full) * Math.PI * 2); g.stroke(); }
   g.fillStyle = ready ? '#d1451b' : '#6d6a62'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
 }
 function draw() {
   const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
-  const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') (b.d === SKY ? (k, ...a) => drawSwallow(...a) : b.d === TREE ? (k, ...a) => drawSparrow(...a) : drawBird)(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit' }); };
+  const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') (b.d === SKY ? (k, ...a) => drawSwallow(...a) : b.d === GULL ? (k, ...a) => drawGull(...a) : b.d === TREE ? (k, ...a) => drawSparrow(...a) : drawBird)(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit' }); };
   // Rascheln kurz vor dem Abflug
   const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
     for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? land().field[i % 2 ? 2 : 1] : land().grass[i % 2 ? 2 : 0]); };
@@ -914,7 +1054,8 @@ function draw() {
   for (const b of bugs) drawBug(land().bugs, b);
   for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y);
     if (b.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = b.c; g.beginPath(); g.arc(0, 0, b.r, 0, 7); g.fill(); g.restore(); continue; }
-    g.rotate(b.r); if (b.k === 'twig') { g.scale(S * b.z, S * b.z); poly(g, b.c, -34, -3, 34, -1, 34, 1, -34, 4); poly(g, b.c, -4, 0, 14, -16, 16, -14, 2, 2); for (const [a, q] of [[30, -5], [16, -18], [22, 5], [4, -6]]) { g.fillStyle = b.l; g.beginPath(); g.ellipse(a, q, 9, 5, a, 0, 7); g.fill(); } g.restore(); continue; }
+    g.rotate(b.r); if (b.k === 'ice') { drawIce(b.z * S); g.restore(); continue; }
+    if (b.k === 'twig') { g.scale(S * b.z, S * b.z); poly(g, b.c, -34, -3, 34, -1, 34, 1, -34, 4); poly(g, b.c, -4, 0, 14, -16, 16, -14, 2, 2); for (const [a, q] of [[30, -5], [16, -18], [22, 5], [4, -6]]) { g.fillStyle = b.l; g.beginPath(); g.ellipse(a, q, 9, 5, a, 0, 7); g.fill(); } g.restore(); continue; }
     g.fillStyle = b.c; g.beginPath(); g.ellipse(0, 0, 10 * S * b.z, 3.6 * S * b.z, 0, 0, 7); g.fill(); g.restore(); }
   if (mode === 'play') {
     drawGun();
@@ -929,6 +1070,10 @@ function draw() {
   if (mode === 'play' && launched >= LEVELS[lv].birds && bonus > 0 && idle > 0.3) {
     g.font = `${Math.min(34 * S, W / 13)}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = '#fff'; g.fillStyle = '#4c7216';
     g.strokeText('Schieß ins Gras!', W / 2, H * 0.6); g.fillText('Schieß ins Gras!', W / 2, H * 0.6);
+  }
+  if (mode === 'play' && mg() && ammo < MG.burst && !burst && !loading) {
+    g.font = `${26 * S}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = '#fff'; g.fillStyle = '#d1451b';
+    const x = Math.max(80 * S, Math.min(W - 80 * S, aim.x)); g.strokeText('Nachladen!', x, aim.y + 52 * S); g.fillText('Nachladen!', x, aim.y + 52 * S);
   }
   for (const q of pops) {
     g.globalAlpha = Math.min(1, (1.1 - q.t) * 3); g.font = `${(30 + Math.min(6, Math.abs(q.n)) * 5) * S}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -945,6 +1090,10 @@ function frame(now) {
 
 cv.addEventListener('pointerdown', e => { e.preventDefault(); fire(e); });
 cv.addEventListener('pointermove', e => { aim = { x: e.clientX, y: e.clientY, seen: true, touch: e.pointerType !== 'mouse' }; });
+for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { held = false; });
+addEventListener('keydown', e => { if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && mode === 'play') refill(); });
+$('ammo').addEventListener('click', () => { refill(); $('ammo').blur(); });
+$('guns').addEventListener('click', e => { if (e.target.dataset.gun) { gun = e.target.dataset.gun; try { localStorage.setItem('rebhuhn-waffe', gun); } catch {} hud(); } });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
 $('go').addEventListener('click', start);
@@ -970,13 +1119,14 @@ $('sound').addEventListener('click', () => {
 
 // laufende Runde bei einer Aktualisierung der Seite behalten
 const boot = d => {
+  $('version').textContent = 'Version ' + VERSION; unlock(); lv = save.open;
   resize();
   choose(lv); intro();
-  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0 } = d); begin(true); }
+  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, ammo = MG.clip } = d); begin(true); }
   hud(); requestAnimationFrame(frame);
 };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
+hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, gulls, ammo, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>

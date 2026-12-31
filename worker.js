@@ -1,9 +1,9 @@
 // Liefert das Spiel aus und führt die Rangliste (D1).
 import html from './index.html';
 
-// Höchste mögliche Punktzahl je Level: Vögel * 3 + Schwalben * 5 + 90 Zugabe
+// Höchste mögliche Punktzahl je Level: Vögel * 3 + Möwen * 5 + 90 Zugabe
 // (12 Hühner aus dem Gras * 3, 8 Spatzen * 3, 3 Schriftbänder * 10). Neues Level im Spiel: hier ergänzen.
-const MAX = [145, 171, 200, 235, 276];
+const MAX = [145, 171, 200, 235, 276, 305, 334, 363];
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
