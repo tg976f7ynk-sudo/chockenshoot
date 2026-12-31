@@ -29,7 +29,8 @@ header{position:fixed;inset:12px 16px auto;display:flex;align-items:flex-start;g
 #clock.low{color:#a5230a}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #fff;outline-offset:3px}
-#sound{flex:none;white-space:nowrap;pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf}
+#sound svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#sound svg path:first-child{fill:currentColor}#sound .no,#sound.off .on{display:none}#sound.off .no{display:inline}#sound.off{background:#d1451b;color:#fff}
+#sound{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf}
 #full{pointer-events:auto;width:44px;height:44px;padding:10px;border-radius:22px;background:#fff3cf}#full[hidden]{display:none}#full svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:max(72px,9vh) 16px max(28px,6vh);pointer-events:none}
 #panel[hidden]{display:none}
@@ -40,7 +41,10 @@ p{margin:8px auto 0;max-width:30em}
 #guns{display:flex;gap:8px;pointer-events:auto}#guns[hidden],#ammo[hidden],#version[hidden]{display:none}
 #guns button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf;font-size:16px}#guns button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
 #ammo{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:26px;background:#fff3cf;font-size:16px;box-shadow:0 4px 0 #3b231433}
-#rounds{font-size:28px;font-weight:400;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}#ammo.empty{background:#d1451b;color:#fff}
+#rounds{font-size:28px;font-weight:400;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}#ammo.empty{background:#d1451b;color:#fff;min-height:64px;padding:0 24px;font-size:20px;animation:need .7s ease-in-out infinite alternate}@keyframes need{to{transform:scale(1.09);box-shadow:0 0 0 7px #fff3cf}}@media(prefers-reduced-motion:reduce){#ammo.empty{animation:none;box-shadow:0 0 0 5px #fff3cf}}
+#edition{display:block;width:fit-content;margin:0 auto 4px;padding:5px 14px;border-radius:16px;background:#d1451b;color:#fff;font-size:15px;font-weight:400;line-height:1.2;text-shadow:none}#edition[hidden]{display:none}
+.silvester #title,.silvester #text,.silvester #clock{color:#fff3cf;text-shadow:0 2px 6px #0b1030,0 0 2px #0b1030}
+@media(max-height:480px){#edition{position:fixed;top:22px;left:50%;margin:0;transform:translateX(-60%)}}
 #version{position:fixed;right:10px;bottom:6px;font-size:11px;line-height:1;color:#fff3cf;text-shadow:0 1px 2px #3b2314;pointer-events:none}
 #levels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
 #levels button{width:52px;height:52px;border-radius:16px;background:#fff3cf;font-size:22px}
@@ -79,9 +83,9 @@ tbody tr.me{background:#d1451b;color:#fff}
 </head>
 <body>
 <canvas id="c" aria-label="Spielfeld: Wiese mit hohem Gras, aus dem Rebhühner auffliegen"></canvas>
-<header><button id="rankbtn" type="button" hidden>Rangliste</button><div id="board" hidden><div><b id="score">0</b><span>Punkte</span></div><div id="track"><div id="bar"></div></div><span id="info"></span></div><span id="clock" aria-label="Restzeit"></span><button id="full" type="button" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="sound" type="button">Ton aus</button></header>
+<header><button id="rankbtn" type="button" hidden>Rangliste</button><div id="board" hidden><div><b id="score">0</b><span>Punkte</span></div><div id="track"><div id="bar"></div></div><span id="info"></span></div><span id="clock" aria-label="Restzeit"></span><button id="full" type="button" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="sound" type="button" aria-pressed="true" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="on" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>Ton</button></header>
 <div id="panel">
-  <div aria-live="polite"><h1 id="title">Rebhuhnjagd</h1><p id="text"></p></div>
+  <div aria-live="polite"><strong id="edition" hidden>Silvester-Sonderedition</strong><h1 id="title">Rebhuhnjagd</h1><p id="text"></p></div>
   <div id="foot"><label id="who" hidden><span id="whotext">Dein Spitzname für die Rangliste</span><input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label><div id="levels" role="group" aria-label="Level wählen"></div><div id="guns" role="group" aria-label="Waffe wählen" hidden><button type="button" data-gun="luft">Luftgewehr</button><button type="button" data-gun="mg">Maschinengewehr</button></div><button id="go" type="button">Los geht’s</button></div>
 </div>
 <button id="ammo" type="button" hidden><b id="rounds">30</b><span id="loadtext">Nachladen</span></button>
@@ -101,7 +105,7 @@ const cv = $('c'), g = cv.getContext('2d');
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
    extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
-const VERSION = '1.8';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
+const VERSION = '1.9';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
@@ -162,6 +166,18 @@ const KINDS = {
 
 let W = 0, H = 0, S = 1, back, field, front, bugs = [];
 let mode = 'start', lv = 0, score = 0, launched = 0, left = 0, gap = 0, troop = 0;
+/* Silvester-Sonderedition: läuft nur am 31.12. (Datum des Geräts), sonst bleibt alles wie immer */
+const BANGS = 8, BANGHENS = 2;                          // Böller je Runde, Hühner je Böller (Höchstpunkte in worker.js)
+let silvester = false, rockets = [], bursts = [], rocketIn = 0, bangs = 0, bangIn = 0, cracker = null, booms = [], dayIn = 0;
+function checkDay() {
+  const d = new Date(), on = d.getMonth() === 11 && d.getDate() === 31;
+  dayIn = 5; if (on === silvester) return;
+  silvester = on; rockets = []; bursts = []; document.body.classList.toggle('silvester', on); $('edition').hidden = !on; resize();
+}
+const NIGHT = [13, 20, 64], TINT = 0.42;
+const dim = c => { const h = c.length < 6 ? [...c.slice(1, 4)].map(q => q + q) : c.slice(1, 7).match(/../g); return `rgb(${h.map((q, i) => Math.round(parseInt(q, 16) * (1 - TINT) + NIGHT[i] * TINT))})`; };
+const lit = L => silvester ? { ...L, grass: L.grass.map(dim), field: L.field.map(dim), soil: dim(L.soil) } : L;      // Farben bei Nacht
+function dusk(l) { const x = l.c.getContext('2d'); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(${NIGHT},${TINT})`; x.fillRect(-99, -99, W + 999, H + 999); x.restore(); }
 let shots = 0, extra = 0, extraIn = 0, pops = [];
 let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
 let aim = { x: 0, y: 0, seen: false };
@@ -200,6 +216,18 @@ function audio() {
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
+/* Safari hält den Ton nach App-Wechsel, Anruf oder Bildschirmsperre an und lässt ihn erst beim Loslassen
+   eines Fingers wieder starten, manchmal gar nicht mehr. Dann wird der Tonkanal ganz neu aufgebaut. */
+let stale = false, beat = -1;
+function wake() {
+  if (!ac) return;
+  if (stale) { const old = ac; stale = false; ac = null; band = null; if (plane) plane.drone = null; try { old.close().catch(() => {}); } catch {} }
+  audio();
+  const mine = ac, at = ac ? ac.currentTime : 0; clearTimeout(beat);
+  beat = setTimeout(() => { if (ac === mine && !document.hidden && (ac.state !== 'running' || ac.currentTime === at)) stale = true; }, 600);      // Uhr steht: beim nächsten Tippen neu
+}
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { stale = true; ac.suspend().catch(() => {}); } else ac.resume().catch(() => {}); });
 function env(at, len, vol) {
   const e = ac.createGain();
   e.gain.setValueAtTime(0.0001, at);
@@ -254,6 +282,9 @@ const sound = {
   round() { if (ac) { clip(ac.currentTime, 2.86, 0.13, 0.6, 1.25); hiss(ac.currentTime, 0.05, 0.4, 1500); } },
   click() { if (ac) hiss(ac.currentTime, 0.025, 0.5, 3200); },
   load() { if (ac) { const t = ac.currentTime; hiss(t, 0.05, 0.5, 1800); hiss(t + 0.9, 0.06, 0.5, 1100); clip(t + MG.load - 0.5, 3.36, 0.44, 1.1); } },
+  far() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(rnd(85, 120), t); o.frequency.exponentialRampToValueAtTime(38, t + 0.3); o.connect(env(t, 0.35, 0.2)); o.start(t); o.stop(t + 0.35); if (Math.random() < 0.35) for (let i = 0; i < 7; i++) hiss(t + 0.35 + i * rnd(0.05, 0.09), 0.03, 0.06, 3500); } },
+  fuse() { if (ac) hiss(ac.currentTime + 0.5, 1.2, 0.12, 4500); },
+  bang() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.3); o.connect(env(t, 0.38, 1.1)); o.start(t); o.stop(t + 0.38); hiss(t, 0.28, 1, 1200); } },
   huh() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(150, t + 0.12); o.frequency.linearRampToValueAtTime(290, t + 0.32); o.connect(env(t, 0.34, 0.35)); o.start(t); o.stop(t + 0.34); } },
   thud() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime + 0.95; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); o.connect(env(t, 0.22, 0.9)); o.start(t); o.stop(t + 0.22); hiss(t, 0.18, 0.3, 900); } },
   tree() { if (ac) { for (let i = 0; i < 6; i++) hiss(ac.currentTime + i * 0.07, 0.12, 0.22 - i * 0.025, 3000 + i * 300); hiss(ac.currentTime, 0.05, 0.5, 900); } },
@@ -425,21 +456,22 @@ function resize() {
   const k = Math.min(devicePixelRatio || 1, 2);
   cv.width = Math.round(W * k); cv.height = Math.round(H * k);
   S = Math.max(0.75, Math.min(1.5, Math.min(W, H) / 620));
-  const A = land();
+  const A = land(), night = A.night || silvester;
   trees = [];                                           // Trefferflächen, füllen sich beim Zeichnen
   back = layer(W, H, x => {
     const sky = x.createLinearGradient(0, 0, 0, H * 0.7);
-    sky.addColorStop(0, LEVELS[lv].sky[0]); sky.addColorStop(1, LEVELS[lv].sky[1]);
+    sky.addColorStop(0, silvester ? '#0c1236' : LEVELS[lv].sky[0]); sky.addColorStop(1, silvester ? '#4a3f7c' : LEVELS[lv].sky[1]);
     x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    if (A.night) for (let i = 0; i < 70; i++) { x.fillStyle = '#fff' + pick(['5', '9', 'd']); x.beginPath(); x.arc(rnd(0, W), rnd(0, H * 0.45), rnd(0.8, 2) * S, 0, 7); x.fill(); }
+    if (night) for (let i = 0; i < 70; i++) { x.fillStyle = '#fff' + pick(['5', '9', 'd']); x.beginPath(); x.arc(rnd(0, W), rnd(0, H * 0.45), rnd(0.8, 2) * S, 0, 7); x.fill(); }
     x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(W * 0.78, H * LEVELS[lv].sun, 46 * S, 0, 7); x.fill();
-    if (A.night) { x.fillStyle = '#d9cfd6'; for (const [a, b, q] of [[-14, -8, 9], [12, 10, 12], [-6, 20, 6], [16, -16, 5]]) { x.beginPath(); x.arc(W * 0.78 + a * S, H * LEVELS[lv].sun + b * S, q * S, 0, 7); x.fill(); } }   // Mond
-    x.fillStyle = '#ffffff99';
+    if (night) { x.fillStyle = '#d9cfd6'; for (const [a, b, q] of [[-14, -8, 9], [12, 10, 12], [-6, 20, 6], [16, -16, 5]]) { x.beginPath(); x.arc(W * 0.78 + a * S, H * LEVELS[lv].sun + b * S, q * S, 0, 7); x.fill(); } }   // Mond
+    x.fillStyle = silvester ? '#ffffff22' : '#ffffff99';
     for (const [cx, cy, r] of [[0.16, 0.2, 26], [0.9, 0.17, 24]])
       for (const [dx, q] of [[-1.5, 0.7], [-0.5, 1.1], [0.7, 0.9], [1.7, 0.6]]) { x.beginPath(); x.ellipse(W * cx + dx * r * S, H * cy, r * q * 1.4 * S, r * q * 0.62 * S, 0, 0, 7); x.fill(); }
-    ridge(x, H * 0.56, H * 0.035, 7, A.hills[0]);
-    ridge(x, H * 0.61, H * 0.025, 11, A.hills[1]);
+    ridge(x, H * 0.56, H * 0.035, 7, silvester ? dim(A.hills[0]) : A.hills[0]);
+    ridge(x, H * 0.61, H * 0.025, 11, silvester ? dim(A.hills[1]) : A.hills[1]);
     BACKDROP[A.scene]?.(x);
+    if (silvester && A.open) { x.fillStyle = `rgba(${NIGHT},${TINT})`; x.fillRect(0, H * 0.6, W, H * 0.1); }      // Meer
   });
   forest = layer(W, H, x => {                          // eigene Ebene, damit Schüsse Lücken reißen können
     for (let i = 0; i < 16; i++) {                     // Waldrand
@@ -459,6 +491,7 @@ function resize() {
   });
   front = grass(A.grass, A.root, H * 0.27, false, A.bloom);
   bugs = Array.from({ length: Math.round(Math.max(6, Math.min(12, W / 110))) }, (_, i) => ({ x: rnd(0, W), y: H * rnd(0.6, 0.86), a: rnd(0, 6), b: rnd(0, 6), v: rnd(0.7, 1.3) * (i % 2 ? 1 : -1) }));
+  if (silvester) [forest, field, front].forEach(dusk);
   for (const q of scars) scar(q);
   if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (ow && plane) { plane.x *= W / ow; plane.vx *= W / ow; plane.y *= H / oh; if (plane.band) { plane.band.x *= W / ow; plane.band.y *= H / oh; } }
@@ -701,6 +734,7 @@ function startBand() {
   party = 0; confetti = [];
   if (!ac) return;
   const master = out; band = ac.createGain(); band.gain.value = 0.75; band.connect(master); out = band;     // alles in einen Kanal, der sich stoppen lässt
+  try {
   const t0 = ac.currentTime + 0.25, hz = n => 220 * 2 ** (n / 12);
   const tone = (t, n, len, vol, type) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = hz(n); o.connect(env(t, len, vol)); o.start(t); o.stop(t + len); };
   const root = [3, 3, 8, 3, 10, 8, 3, 10], tune = [15, 0, 19, 15, 22, 0, 19, 0, 20, 0, 24, 20, 22, 19, 15, 0];
@@ -713,7 +747,7 @@ function startBand() {
     // „buk buk buk gaaack“ im Takt
     if (b % 4 < 3) clip(t, ...HEN['bcd'[b % 4]], 1.1, b % 8 < 4 ? 1 : 1.2); else clip(t, ...HEN.G, 1.2, b % 8 < 4 ? 1 : 1.2);
   }
-  out = master;
+  } finally { out = master; }
 }
 function stopBand() { if (band) { band.gain.setTargetAtTime(0, ac.currentTime, 0.04); const b = band; setTimeout(() => b.disconnect(), 300); band = null; } }
 
@@ -809,7 +843,7 @@ function scar(q) {
     x.lineWidth = w * 0.55; x.beginPath(); for (const [u, a, l] of [[0.1, -0.9, 0.75], [0.35, 0.8, 0.7], [-0.25, 1.1, 0.8], [-0.1, -1.3, 0.55]]) { const ax = px + (ex - px) * u, ay = py - R * u; x.moveTo(ax, ay); x.lineTo(ax + Math.sin(a) * R * l, ay - Math.cos(a) * R * l); } x.stroke();
     x.restore(); return;
   }
-  const w = 30 * S * q.z, L = land();
+  const w = 30 * S * q.z, L = lit(land());
   if (py > H * 0.775) {                         // hohes Gras vorn: Halme in Schusshöhe gekappt
     const x = front.c.getContext('2d'), sway = calm.matches ? 0 : Math.sin(time * 1.1) * 0.035, lx = px + 60 - sway * (py - H - 2), ly = Math.min(py, H * 0.94) - (H + 2 - front.h), n = 9;
     const cut = Array.from({ length: n + 1 }, (_, i) => [lx - w + i * 2 * w / n, ly + rnd(-7, 9) * S - (Math.abs(i / n - 0.5) * 2) ** 3 * 26 * S]);
@@ -823,6 +857,67 @@ function scar(q) {
   x.fillStyle = L.soil; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, k = i % 2 ? 0.75 : 1.1; x.lineTo(px + Math.cos(a) * 34 * e * k, py + Math.sin(a) * 13 * e * k); } x.fill();
   x.fillStyle = '#3b231433'; x.beginPath(); x.ellipse(px, py + 2 * e, 24 * e, 7 * e, 0, 0, 7); x.fill();
   for (let i = -4; i < 5; i++) { const a = px + i * 7 * e, b = py + rnd(2, 9) * e, h = rnd(6, 13) * e; x.fillStyle = pick(L.field); x.fillRect(a, b - h, 3.6 * e, h); x.fillStyle = '#f7efc4'; x.fillRect(a, b - h, 3.6 * e, 1.8 * e); }
+}
+
+/* ---------- Silvester: Feuerwerk und Böller ---------- */
+const GLOW = [['#ffd75a', '#fff3a8'], ['#ff6b6b', '#ffd0c2'], ['#6bd5ff', '#e2f7ff'], ['#8df08a', '#eaffd8'], ['#ff8ae2', '#ffe1f7'], ['#c39bff', '#f0e4ff'], ['#ffb347', '#fff']];
+function updateFireworks(dt) {
+  rocketIn -= dt;
+  if (rocketIn <= 0) { rocketIn = calm.matches ? rnd(1.8, 2.8) : rnd(0.16, 0.42); const y = H * rnd(0.1, 0.4); rockets.push({ x: W * rnd(0.05, 0.95), y: H * 0.64, ty: y, v: (H * 0.64 - y) / rnd(0.7, 1.1), w: rnd(-0.12, 0.12), c: pick(GLOW) }); }
+  for (const q of rockets) { q.y -= q.v * dt; q.x += q.v * q.w * dt; if (q.y <= q.ty) { bursts.push({ x: q.x, y: q.y, t: 0, c: q.c, k: pick(['ball', 'ball', 'ring', 'weide']), n: Math.round(rnd(22, 34)), R: Math.min(W, H) * rnd(0.13, 0.24), a: rnd(0, 6), life: rnd(1.5, 2.1) }); if (mode === 'play') sound.far(); } }
+  rockets = rockets.filter(q => q.y > q.ty);
+  for (const b of bursts) b.t += dt;
+  bursts = bursts.filter(b => b.t < b.life);
+}
+function drawFireworks() {
+  g.save(); g.lineCap = 'round';
+  for (const q of rockets) { const l = g.createLinearGradient(q.x, q.y, q.x - q.w * 46 * S, q.y + 46 * S); l.addColorStop(0, q.c[1]); l.addColorStop(1, q.c[0] + '00'); g.strokeStyle = l; g.lineWidth = 3 * S; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.w * 46 * S, q.y + 46 * S); g.stroke(); }
+  for (const b of bursts) {
+    const h = Math.max(0, 0.34 * (1 - b.t / 0.9)), l = h && g.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.R);        // Lichtschein, ohne Blitzen
+    if (h) { l.addColorStop(0, b.c[0]); l.addColorStop(1, b.c[0] + '00'); g.globalAlpha = h * Math.min(1, b.t * 6); g.fillStyle = l; g.fillRect(b.x - b.R, b.y - b.R, b.R * 2, b.R * 2); }
+    const p = b.t / b.life, out = u => 1 - (1 - Math.max(0, u)) ** 3, weide = b.k === 'weide', drop = u => (weide ? 0.75 : 0.28) * b.R * u * u;
+    g.globalAlpha = Math.min(1, (1 - p) * 1.8);
+    for (const layer of b.k === 'ring' ? [0] : [0, 1]) {
+      const n = layer ? Math.round(b.n * 0.55) : b.n, R = b.R * (layer ? 0.55 : 1), tail = weide ? 0.3 : 0.13;
+      g.strokeStyle = b.c[layer]; g.lineWidth = (weide ? 2.4 : 3.4) * S; g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = b.a + i / n * Math.PI * 2, k = b.k === 'ring' ? 1 : 0.82 + 0.18 * Math.sin(i * 7.3 + b.a), e = R * k * out(p * 1.5 > 1 ? 1 : p * 1.5), f = R * k * out(Math.min(1, p * 1.5) - tail);
+        g.moveTo(b.x + Math.cos(a) * f, b.y + Math.sin(a) * f + drop(Math.max(0, p - tail))); g.lineTo(b.x + Math.cos(a) * e, b.y + Math.sin(a) * e + drop(p));
+      }
+      g.stroke();
+    }
+    if (b.t < 0.12) { g.fillStyle = b.c[1]; g.beginPath(); g.arc(b.x, b.y, 9 * S, 0, 7); g.fill(); }
+  }
+  g.restore();
+}
+/* Ein Böller fliegt ins Gras, zischt kurz und scheucht beim Knall zusätzliche Hühner auf */
+function throwCracker() {
+  const side = Math.random() < 0.5 ? -1 : 1, x = rnd(W * 0.12, Math.min(W * 0.88, right() - 20));
+  bangs--; bangIn = rnd(6, 10.5); cracker = { x0: side < 0 ? -30 : W + 30, x, y: H * rnd(0.79, 0.85), t: 0, fly: 0.7, fuse: rnd(1.6, 2.2) }; sound.fuse();
+}
+const crackerAt = c => { const p = Math.min(1, c.t / c.fly); return { x: c.x0 + (c.x - c.x0) * p, y: c.y - Math.sin(p * Math.PI) * H * 0.12, p }; };
+function moveCracker(dt) {
+  const c = cracker; c.t += dt; if (c.t < c.fuse) return;
+  cracker = null; booms.push({ x: c.x, y: c.y, t: 0 }); sound.bang();
+  const mid = aim; aim = { ...aim, x: c.x, y: c.y }; mark('grass'); aim = mid;
+  feathers(c.x, c.y, 16, ['#d1351b', '#f0563a', '#fff3cf'], 1); feathers(c.x, c.y, 8, lit(land()).grass, 1.1);
+  for (let i = 0; i < 5; i++) bits.push({ k: 'smoke', x: c.x + rnd(-16, 16) * S, y: c.y - rnd(0, 20) * S, vx: rnd(-22, 22) * S, vy: rnd(-55, -20) * S, r: rnd(8, 14) * S, vr: rnd(14, 24), life: rnd(0.7, 1.3), c: '#cfd3dd' });
+  const old = [gap, troop]; bonus += BANGHENS;
+  for (let i = 0; i < BANGHENS; i++) spawn(c.x + (i ? 1 : -1) * rnd(25, 90) * S, true);
+  [gap, troop] = old;                                   // die übrigen Hühner kommen wie geplant
+}
+function drawCrackers() {
+  if (cracker) {
+    const c = cracker, q = crackerAt(c); g.save(); g.translate(q.x, q.y); g.scale(S, S); g.rotate(q.p < 1 ? c.t * 13 : -0.5);
+    g.fillStyle = '#d1351b'; g.beginPath(); g.roundRect(-19, -8, 38, 16, 3); g.fill(); g.fillStyle = '#ffd75a'; g.fillRect(-13, -8, 5, 16); g.fillRect(8, -8, 5, 16);
+    const l = 20 * (1 - c.t / c.fuse) + 4; g.strokeStyle = '#e9dcc0'; g.lineWidth = 3; g.beginPath(); g.moveTo(19, 0); g.quadraticCurveTo(19 + l * 0.6, -2, 19 + l, -7); g.stroke();
+    g.strokeStyle = '#ffd75a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * 0.785 + time * 9, d = 8 + 7 * Math.abs(Math.sin(time * 23 + i * 2)); g.moveTo(19 + l, -7); g.lineTo(19 + l + Math.cos(a) * d, -7 + Math.sin(a) * d); } g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(19 + l, -7, 4, 0, 7); g.fill(); g.restore();
+  }
+  for (const b of booms) {
+    const p = b.t / 0.7, z = S * (0.5 + 0.5 * Math.min(1, b.t * 9)); g.save(); g.translate(b.x, b.y - 14 * S); g.scale(z, z); g.globalAlpha = Math.min(1, (1 - p) * 2);
+    if (b.t < 0.28) for (const [R, c] of [[78, '#f0862a'], [54, '#ffd75a'], [28, '#fff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i * 0.314, d = i % 2 ? R * 0.6 : R; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); }
+    g.font = '34px "Titan One","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#fff'; g.fillStyle = '#d1451b'; g.rotate(-0.12); g.strokeText('BUMM!', 0, -78 - p * 22); g.fillText('BUMM!', 0, -78 - p * 22); g.restore();
+  }
 }
 
 /* ---------- Der andere Schütze ---------- */
@@ -903,7 +998,8 @@ function points(n, x, y) {
 }
 function begin(restore) {
   const L = LEVELS[lv];
-  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; gulls = L.extra; ammo = MG.clip; sparrows = SPARROWS; planes = PLANES; hunters = HUNTERS; }
+  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; gulls = L.extra; ammo = MG.clip; sparrows = SPARROWS; planes = PLANES; hunters = HUNTERS; bangs = BANGS; }
+  checkDay(); cracker = null; booms = []; bangIn = rnd(2.5, 5);
   if (scars.length) { scars = []; resize(); }                 // neue Runde, heile Landschaft
   hunter = null; hunterIn = rnd(6, 14);
   quiet(); plane = null; chutes = []; idle = 0; planeIn = rnd(9, 18); burst = loading = 0; held = false; gullIn = left / (gulls + 1.5) * rnd(0.35, 0.8); for (const b of bugs) b.off = 0;
@@ -915,7 +1011,7 @@ function unlock() { while (save.open < LEVELS.length - 1 && players.concat(me).s
 function start() { if (!takeName()) return; audio(); stopBand(); begin(); }
 function finish() {
   const L = LEVELS[lv], record = score > (me.best[lv] || 0), end = lv === LEVELS.length - 1;
-  quiet(); plane = null; chutes = []; hunter = null;
+  quiet(); plane = null; chutes = []; hunter = null; cracker = null;
   won = score >= L.goal; fresh = !won || end; mode = 'end'; pops = []; birds = []; shot = null; cv.classList.remove('play');
   if (record) me.best[lv] = score;
   if (won) { save.open = Math.max(save.open, Math.min(lv + 1, LEVELS.length - 1)); sound.win(); }
@@ -937,7 +1033,7 @@ function choose(i) {
 function intro() {
   const L = LEVELS[lv];
   $('title').textContent = lv ? `Level ${lv + 1}: ${L.name}` : 'Rebhuhnjagd';
-  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10, der andere Schütze 20. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
+  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf${silvester ? ', Böller auch' : ''}. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10, der andere Schütze 20. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
   $('go').textContent = 'Los geht’s';
 }
 function measure() { topY = Math.max(...['board', 'clock', 'sound', 'full'].map(i => $(i).getBoundingClientRect().bottom)); }
@@ -1018,6 +1114,10 @@ function impact() {
 }
 
 function update(dt, real) {
+  if (mode !== 'play' && (dayIn -= dt) <= 0) checkDay();      // Mitternacht bei offener Seite
+  if (silvester) updateFireworks(dt);
+  for (const b of booms) b.t += dt;
+  booms = booms.filter(b => b.t < 0.7);
   time += dt; reload = Math.max(0, reload - dt);
   if (shot && (shot.t += dt) > 0.16) shot = null;
   for (const c of chutes) { c.t += dt; c.y += 42 * S * dt; c.x += Math.sin(c.t * 2) * 12 * S * dt; }
@@ -1042,6 +1142,8 @@ function update(dt, real) {
   if (plane) movePlane(dt);
   hunterIn -= dt; if (!hunter && hunters > 0 && hunterIn <= 0 && left > 5) sendHunter();
   if (hunter) moveHunter(dt);
+  bangIn -= dt; if (silvester && !cracker && bangs > 0 && bangIn <= 0 && left > 7) throwCracker();
+  if (cracker) moveCracker(dt);
   gap -= dt;
   if (!birds.length) gap = Math.min(gap, 1.2);   // nie lange Leerlauf
   if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit' && isHen(b)).length < L.max) spawn();
@@ -1085,15 +1187,28 @@ function bubble(b) {
   g.fillStyle = '#d1451b'; g.fillText(b.say, x, y + 1);
 }
 function drawMG() {
-  const m = muzzle(), kick = burst ? rnd(4, 13) : 0, p = loading ? 1 - loading / MG.load : 0, dip = loading ? Math.sin(p * Math.PI) : 0;
+  const m = muzzle(), kick = burst ? rnd(4, 13) : 0, p = loading ? 1 - loading / MG.load : 0, ramp = (u, v) => { const k = Math.max(0, Math.min(1, (p - u) / (v - u))); return k * k * (3 - 2 * k); };
+  // Ablauf: anheben, leere Trommel fällt heraus, Hand setzt die volle ein, Verschluss durchziehen, absenken
+  const up = loading ? ramp(0, 0.14) * (1 - ramp(0.9, 1)) : 0, fall = ramp(0.14, 0.38), put = ramp(0.38, 0.64), snap = p > 0.64 && p < 0.7 ? Math.sin((p - 0.64) / 0.06 * Math.PI) : 0, bolt = p > 0.72 && p < 0.9 ? Math.sin((p - 0.72) / 0.18 * Math.PI) : 0;
   const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  g.save(); g.translate(m.px, m.py); g.rotate(m.a + dip * 0.22); g.scale(S, S); g.translate(0, kick + dip * 46);
+  g.save(); g.translate(m.px, m.py); g.rotate(m.a * (1 - up * 0.7) + up * 0.3); g.scale(S * (1 + up * 0.22), S * (1 + up * 0.22)); g.translate(up * 22, kick - up * 118 - snap * 12 + bolt * 7);
   if (burst && shot && shot.t < 0.05) { g.fillStyle = '#ffd75a'; g.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 11 : rnd(24, 38), a = i / 12 * Math.PI * 2; g.lineTo(Math.cos(a) * q, -244 + Math.sin(a) * q); } g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -244, 9, 0, 7); g.fill(); }
   box(-6, -236, 12, 90, 3, '#1f2426'); box(-13, -216, 26, 112, 8, '#3c4548'); box(-13, -216, 8, 112, 6, '#75838a');       // Lauf im Kühlmantel
   for (let i = 0; i < 5; i++) for (const q of [-5, 5]) { g.fillStyle = '#1f2426'; g.beginPath(); g.ellipse(q, -202 + i * 20, 3, 5.5, 0, 0, 7); g.fill(); }
   box(-9, -240, 18, 12, 4, '#1f2426'); box(-2, -250, 4, 12, 2, '#1f2426');
-  if (!loading || p > 0.45) { g.save(); g.translate(loading ? -90 * (1 - Math.min(1, (p - 0.45) / 0.25)) : 0, 0); g.fillStyle = '#4c5b2c'; g.beginPath(); g.arc(-34, -66, 32, 0, 7); g.fill(); g.fillStyle = '#6b7d3f'; g.beginPath(); g.arc(-34, -66, 22, 0, 7); g.fill(); g.fillStyle = '#e2b13c'; for (let i = 0; i < 6; i++) if (i < (loading ? 6 : ammo / 5)) { const a = i * 1.047 - 1.57; g.beginPath(); g.arc(-34 + Math.cos(a) * 15, -66 + Math.sin(a) * 15, 4.6, 0, 7); g.fill(); } g.restore(); }   // Trommel, je Punkt ein Feuerstoß
-  box(-19, -110, 38, 120, 7, '#2f3538'); box(-19, -110, 11, 120, 6, '#6d787b'); box(17, -88, 12, 9, 4, '#1f2426');
+  const drum = n => {                             // Trommel, je Punkt ein Feuerstoß
+    g.fillStyle = '#3a4722'; g.beginPath(); g.arc(0, 0, 32, 0, 7); g.fill(); g.fillStyle = '#6b7d3f'; g.beginPath(); g.arc(0, 0, 25, 0, 7); g.fill();
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 - 1.57; g.fillStyle = i < n ? '#ffd24a' : '#3a4722'; g.beginPath(); g.arc(Math.cos(a) * 16, Math.sin(a) * 16, 5, 0, 7); g.fill(); }
+  };
+  if (!loading) { g.save(); g.translate(-34, -66); drum(ammo / 5); g.restore(); }
+  else {
+    if (fall < 1) { g.save(); g.translate(-34 - fall * 80, -66 - Math.sin(fall * 2.4) * 34 + fall * fall * 210); g.rotate(-fall * 5); drum(ammo / 5); g.restore(); }
+    if (p > 0.38) {
+      const away = ramp(0.7, 0.85); g.save(); g.translate(-34 - (1 - put) * 150, -66 + (1 - put) * 90); drum(6); g.restore();
+      if (away < 1) { g.save(); g.translate(-58 - (1 - put) * 150 - away * 120, -52 + (1 - put) * 90 + away * 130); g.rotate(-0.75); box(-90, -17, 74, 34, 8, '#4f6b34'); box(-24, -19, 11, 38, 4, '#33491f'); box(-15, -14, 34, 28, 13, '#efb98f'); for (let i = 0; i < 4; i++) box(9, -14 + i * 7.2, 20, 6.4, 3.2, '#efb98f'); g.restore(); }      // Hand
+    }
+  }
+  box(-19, -110, 38, 120, 7, '#2f3538'); box(-19, -110, 11, 120, 6, '#6d787b'); box(17, -88 + bolt * 46, 20, 11, 5, loading && p > 0.7 ? '#ffd24a' : '#1f2426');
   g.fillStyle = '#7a4320'; g.beginPath(); g.moveTo(-17, 4); g.lineTo(17, 4); g.lineTo(27, 60); g.lineTo(-27, 60); g.fill();
   g.restore();
 }
@@ -1101,8 +1216,8 @@ function drawGun() {
   if (mg()) return drawMG();
   // Ablauf nach dem Schuss: Rückstoß, Vorderschaft zurück, wieder vor
   const p = reload > 0 ? 1 - reload / RELOAD : 1, m = muzzle(), kick = Math.max(0, 1 - p / 0.25) ** 2 * 30;
-  const load = p > 0.3 && p < 0.95 ? Math.sin((p - 0.3) / 0.65 * Math.PI) : 0, slide = load * 42;
-  g.save(); g.translate(m.px, m.py); g.rotate(m.a + load * 0.09); g.scale(S, S); g.translate(0, kick + load * 10);
+  const load = p > 0.3 && p < 0.95 ? Math.sin((p - 0.3) / 0.65 * Math.PI) : 0, slide = load * 66;
+  g.save(); g.translate(m.px, m.py); g.rotate(m.a + load * 0.2); g.scale(S, S); g.translate(0, kick - load * 48);
   const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   box(-7, -235, 14, 150, 4, '#2f3538'); box(-7, -235, 5, 150, 3, '#6d787b');       // Lauf
   box(-9, -238, 18, 16, 4, '#1f2426'); box(-2, -246, 4, 10, 2, '#1f2426');         // Mündung, Korn
@@ -1126,15 +1241,39 @@ function drawAim() {
   }
   if (wait > 0) { g.strokeStyle = '#d1451b'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + (1 - wait / full) * Math.PI * 2); g.stroke(); }
   g.fillStyle = ready ? '#d1451b' : '#6d6a62'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+  if (mg()) drawRounds(x, y);
+}
+/* Restschuss am Fadenkreuz: Zahl und sechs Bögen, je Bogen ein Feuerstoß. Bei leerem Magazin ein großer Hinweis */
+function drawRounds(x, y) {
+  const text = (t, x, y, px, c, w = 0.26) => { g.font = `${px}px "Titan One","Trebuchet MS",sans-serif`; g.lineWidth = px * w; g.strokeStyle = '#fff'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+  const p = loading ? 1 - loading / MG.load : 0, low = ammo <= MG.burst, n = MG.clip / MG.burst;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'butt';
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i / n * Math.PI * 2 + 0.09, on = loading ? p * n > i : i < ammo / MG.burst;
+    for (const [w, c] of [[11, '#3b2314'], [7, on ? (low && !loading ? '#ff6a3c' : '#ffd24a') : '#8d857a']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 41, a, a + Math.PI * 2 / n - 0.18); g.stroke(); }
+  }
+  const side = x > W - 90 ? -1 : 1, size = Math.max(26, 30 * S);
+  if (!loading && (ammo >= MG.burst || burst)) text(ammo, x + side * (50 + size * 0.6), y + (aim.touch ? -34 : 30), size, low ? '#d1451b' : '#3b2314');
+  const big = Math.min(62 * S, W / 8.4), cy = H * (H < 480 ? 0.6 : 0.55);
+  if (loading) {
+    const w = Math.min(300 * S, W * 0.7); text('Lädt nach …', W / 2, cy - 22 * S, big * 0.55, '#3b2314');
+    for (const [q, h, c] of [[1, 20, '#3b2314'], [p, 12, '#ffd24a']]) { const d = (20 - h) / 2; g.fillStyle = c; g.beginPath(); g.roundRect(W / 2 - w / 2 + d * S, cy + (8 + d) * S, Math.max(h * S, (w - 2 * d * S) * q), h * S, h / 2 * S); g.fill(); }
+  } else if (ammo < MG.burst && !burst) {
+    const z = calm.matches ? 1 : 1 + Math.sin(time * 9) * 0.06;
+    text('Magazin leer!', W / 2, cy - 14 * S, big * z, '#d1451b'); text(aim.touch ? 'Tippe rechts unten auf Nachladen' : 'Nachladen: rechte Maustaste oder R', W / 2, cy + big * 0.72, Math.min(24 * S, W / 21), '#3b2314');
+  }
+  g.restore();
 }
 function draw() {
   const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
+  const halo = b => { const R = 74 * S * b.d.size, l = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, R); l.addColorStop(0, '#dfe8ffb0'); l.addColorStop(1, '#dfe8ff00'); g.fillStyle = l; g.fillRect(b.x - R, b.y - R, R * 2, R * 2); };   // dunkle Schwalben am Nachthimmel erkennbar
   const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') (b.d === SKY ? (k, ...a) => drawSwallow(...a) : b.d === GULL ? (k, ...a) => drawGull(...a) : b.d === TREE ? (k, ...a) => drawSparrow(...a) : drawBird)(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit' }); };
   // Rascheln kurz vor dem Abflug
   const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
-    for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? land().field[i % 2 ? 2 : 1] : land().grass[i % 2 ? 2 : 0]); };
-  g.drawImage(back.c, 0, 0, W, H); g.drawImage(forest.c, 0, 0, W, H);
+    for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? lit(land()).field[i % 2 ? 2 : 1] : lit(land()).grass[i % 2 ? 2 : 0]); };
+  g.drawImage(back.c, 0, 0, W, H); if (silvester) drawFireworks(); g.drawImage(forest.c, 0, 0, W, H);
   drawPlane();
+  if (silvester) for (const b of birds) if (b.d === SKY) halo(b);
   flock(true);
   g.drawImage(field.c, 0, 0, W, H);
   rustle(true);
@@ -1153,6 +1292,7 @@ function draw() {
   const sway = calm.matches ? 0 : Math.sin(time * 1.1) * 0.035;
   g.save(); g.translate(0, H + 2); g.transform(1, 0, sway, 1, 0, 0); g.drawImage(front.c, -60, -front.h, front.w, front.h); g.restore();
   rustle(false);
+  drawCrackers();
   for (const b of bugs) drawBug(land().bugs, b);
   for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y);
     if (b.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = b.c; g.beginPath(); g.arc(0, 0, b.r, 0, 7); g.fill(); g.restore(); continue; }
@@ -1173,10 +1313,6 @@ function draw() {
   if (mode === 'play' && launched >= LEVELS[lv].birds && bonus > 0 && idle > 0.3) {
     g.font = `${Math.min(34 * S, W / 13)}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = '#fff'; g.fillStyle = '#4c7216';
     g.strokeText('Schieß ins Gras!', W / 2, H * 0.6); g.fillText('Schieß ins Gras!', W / 2, H * 0.6);
-  }
-  if (mode === 'play' && mg() && ammo < MG.burst && !burst && !loading) {
-    g.font = `${26 * S}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = '#fff'; g.fillStyle = '#d1451b';
-    const x = Math.max(80 * S, Math.min(W - 80 * S, aim.x)); g.strokeText('Nachladen!', x, aim.y + 52 * S); g.fillText('Nachladen!', x, aim.y + 52 * S);
   }
   for (const q of pops) {
     g.globalAlpha = Math.min(1, (1.1 - q.t) * 3); g.font = `${(30 + Math.min(6, Math.abs(q.n)) * 5) * S}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1216,20 +1352,20 @@ for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEven
   $('full').querySelector('path').setAttribute('d', on ? 'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6' : 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'); resize();
 });
 $('sound').addEventListener('click', () => {
-  muted = !muted; $('sound').textContent = muted ? 'Ton an' : 'Ton aus';
+  muted = !muted; $('sound').classList.toggle('off', muted); $('sound').setAttribute('aria-pressed', !muted); $('sound').title = muted ? 'Ton einschalten' : 'Ton ausschalten';
   audio(); if (out) out.gain.value = muted ? 0 : 0.6;
 });
 
 // laufende Runde bei einer Aktualisierung der Seite behalten
 const boot = d => {
   $('version').textContent = 'Version ' + VERSION; unlock(); lv = save.open;
-  resize();
+  resize(); checkDay();
   choose(lv); intro();
-  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, hunters = 0, ammo = MG.clip } = d); begin(true); }
+  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, hunters = 0, bangs = 0, ammo = MG.clip } = d); begin(true); }
   hud(); requestAnimationFrame(frame);
 };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, gulls, hunters, ammo, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
+hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, gulls, hunters, bangs, ammo, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>
