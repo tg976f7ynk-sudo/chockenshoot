@@ -1,8 +1,9 @@
 // Liefert das Spiel aus und führt die Rangliste (D1).
 import html from './index.html';
 
-// Höchste mögliche Punktzahl je Level (Vögel * 3 + Schwalben * 5). Neues Level im Spiel: hier ergänzen.
-const MAX = [55, 81, 110, 145, 186];
+// Höchste mögliche Punktzahl je Level: Vögel * 3 + Schwalben * 5 + 90 Zugabe
+// (12 Hühner aus dem Gras * 3, 8 Spatzen * 3, 3 Schriftbänder * 10). Neues Level im Spiel: hier ergänzen.
+const MAX = [145, 171, 200, 235, 276];
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
@@ -33,7 +34,7 @@ async function api(request, env) {
   if (!best.every((n, i) => Number.isInteger(n) && n >= 0 && n <= MAX[i])) return json({ fehler: 'Ungültig' }, 400);
   const punkte = best.reduce((a, b) => a + b, 0), level = best.findLastIndex(n => n > 0) + 1;
   if (punkte > 0) await env.DB.prepare(`INSERT INTO spieler (id, name, level, punkte, stand) VALUES (?1, ?2, ?3, ?4, ?5)
-    ON CONFLICT (id) DO UPDATE SET name = ?2,
+    ON CONFLICT (id) DO UPDATE SET              -- der Name eines Eintrags bleibt für immer, wie er ist
       level = CASE WHEN (?3, ?4) > (level, punkte) THEN ?3 ELSE level END,
       punkte = CASE WHEN (?3, ?4) > (level, punkte) THEN ?4 ELSE punkte END,
       stand = CASE WHEN (?3, ?4) > (level, punkte) THEN ?5 ELSE stand END`).bind(d.id, name, level, punkte, Date.now()).run();
