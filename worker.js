@@ -43,7 +43,7 @@ async function api(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/rangliste') {
+    if (pathname === '/chickenshoot/rangliste') {
       try { return await api(request, env); } catch (e) { console.error(e); return json({ fehler: 'Rangliste gerade nicht erreichbar' }, 500); }
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });

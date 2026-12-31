@@ -498,12 +498,14 @@ function startBand() {
 function stopBand() { if (band) { band.gain.setTargetAtTime(0, ac.currentTime, 0.04); const b = band; setTimeout(() => b.disconnect(), 300); band = null; } }
 
 /* ---------- Rangliste (nur auf der eigenen Webseite, sonst bleibt sie ausgeblendet) ---------- */
-const API = '/api/rangliste';
-let online = false, ranks = { liste: [], platz: null }, me = { id: '', name: '' }, editing = false;
+const API = '/chickenshoot/rangliste';
+// Bewusst keine Abfrage beim Laden: sonst löst jedes Neuladen einen Serveraufruf aus
+let online = /(^|\.)herrmanno\.de$|^localhost$/.test(location.hostname), ranks = { liste: [], platz: null }, me = { id: '', name: '' }, editing = false;
 try {
   me.id = localStorage.getItem('rebhuhn-id') || ''; me.name = localStorage.getItem('rebhuhn-name') || '';
   if (!me.id) { me.id = crypto.randomUUID(); localStorage.setItem('rebhuhn-id', me.id); }
 } catch {}
+if (!me.id) online = false;
 async function call(body) {
   const a = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, ...body }) }), d = await a.json();
   if (!a.ok) throw new Error(d.fehler);
@@ -771,7 +773,6 @@ const boot = d => {
   choose(lv); intro();
   if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0 } = d); begin(true); }
   hud(); requestAnimationFrame(frame);
-  if (me.id) call({}).then(() => { online = true; askName(); }).catch(() => {});
 };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, launched: launched - birds.filter(b => b.st !== 'hit' && b.d !== SKY).length, left }));
