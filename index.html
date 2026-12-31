@@ -101,7 +101,7 @@ const cv = $('c'), g = cv.getContext('2d');
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
    extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
-const VERSION = '1.7';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
+const VERSION = '1.8';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
@@ -144,7 +144,7 @@ const TALL = { dick: 114, duenn: 98, spatz: 62, schwalbe: 101, moewe: 97 };     
 /* Maschinengewehr: ab Level MG.from (0 = Level 1), clip = Patronen im Magazin, burst = Patronen je Feuerstoß */
 const MG = { from: 5, clip: 30, burst: 5, beat: 0.065, pause: 0.14, load: 2.2, holes: 15 };
 /* Zugaben je Runde. Wer hier etwas ändert, passt MAX in worker.js an. */
-const BONUS = 12, SPARROWS = 8, PLANES = 3, HOLES = 5;   // Hühner aus dem Gras, Spatzen, Flieger, Treffer bis das Schriftband abfällt
+const BONUS = 12, SPARROWS = 8, PLANES = 3, HOLES = 5, HUNTERS = 3;   // Hühner aus dem Gras, Spatzen, Flieger, Treffer bis das Schriftband abfällt, Auftritte des anderen Schützen
 const BUGNAMES = { biene: 'Bienen', falter: 'Falter', marienkaefer: 'Marienkäfer', libelle: 'Libellen', gluehwurm: 'Glühwürmchen' };
 const RELOAD = 0.75;           // Sekunden für Schuss und automatisches Durchladen
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -167,6 +167,7 @@ let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
 let aim = { x: 0, y: 0, seen: false };
 let won = false, fresh = true;   // fresh = ein neues Spiel beginnt, also nach dem Namen fragen
 let trees = [], bonus = 0, sparrows = 0, planes = 0, planeIn = 0, plane = null, chutes = [], idle = 0;
+let forest, scars = [], hunter = null, hunters = 0, hunterIn = 0;   // scars: Schussspuren dieser Runde in Laub und Gras
 let gulls = 0, gullIn = 0, topY = 0;                 // topY: Unterkante der Anzeigen, darüber fliegt niemand
 let gun = 'luft', ammo = MG.clip, burst = 0, burstIn = 0, held = false, loading = 0;
 try { if (localStorage.getItem('rebhuhn-waffe') === 'mg') gun = 'mg'; } catch {}
@@ -253,6 +254,8 @@ const sound = {
   round() { if (ac) { clip(ac.currentTime, 2.86, 0.13, 0.6, 1.25); hiss(ac.currentTime, 0.05, 0.4, 1500); } },
   click() { if (ac) hiss(ac.currentTime, 0.025, 0.5, 3200); },
   load() { if (ac) { const t = ac.currentTime; hiss(t, 0.05, 0.5, 1800); hiss(t + 0.9, 0.06, 0.5, 1100); clip(t + MG.load - 0.5, 3.36, 0.44, 1.1); } },
+  huh() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(150, t + 0.12); o.frequency.linearRampToValueAtTime(290, t + 0.32); o.connect(env(t, 0.34, 0.35)); o.start(t); o.stop(t + 0.34); } },
+  thud() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime + 0.95; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); o.connect(env(t, 0.22, 0.9)); o.start(t); o.stop(t + 0.22); hiss(t, 0.18, 0.3, 900); } },
   tree() { if (ac) { for (let i = 0; i < 6; i++) hiss(ac.currentTime + i * 0.07, 0.12, 0.22 - i * 0.025, 3000 + i * 300); hiss(ac.currentTime, 0.05, 0.5, 900); } },
   rip() { if (ac) hiss(ac.currentTime, 0.07, 0.6, 2400); },
   oops() { if (ac) [330, 247, 185].forEach((f, i) => { const o = ac.createOscillator(), t = ac.currentTime + i * 0.13; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.16); o.connect(env(t, 0.18, 0.5)); o.start(t); o.stop(t + 0.18); }); },
@@ -348,7 +351,6 @@ const SCENES = {
 };
 Object.assign(SCENES, {
   leuchtturm(x) {
-    x.fillStyle = '#3f93b8'; x.fillRect(0, H * 0.6, W, H * 0.1); x.fillStyle = '#ffffff55'; for (let i = 0; i < 26; i++) x.fillRect(rnd(0, W), H * rnd(0.607, 0.655), rnd(18, 60) * S, 2 * S);
     x.save(); x.translate(W * 0.6, H * 0.62); x.scale(H / 640, H / 640); poly(x, '#7a4320', -30, -4, 34, -4, 24, 10, -22, 10); poly(x, '#fffaf0', -2, -10, -2, -74, -32, -10); poly(x, '#e8574a', 3, -10, 3, -66, 28, -10); x.restore();
     x.save(); x.translate(W * 0.15, H * 0.69); x.scale(H / 640, H / 640); poly(x, '#8d8576', -70, 4, -48, -24, -10, -34, 36, -28, 66, 4);
     for (let i = 0; i < 6; i++) { const a = 25 - i * 2, b = a - 2; poly(x, i % 2 ? '#d1351b' : '#fffaf0', -a, -28 - i * 25, a, -28 - i * 25, b, -53 - i * 25, -b, -53 - i * 25); }
@@ -364,13 +366,21 @@ Object.assign(SCENES, {
     tree(x, W * 0.8, H * 0.69, H * 0.3, '#6b4a2c', '#2f7a48', '#4f9d58', '#86c26c'); tree(x, W * 0.95, H * 0.69, H * 0.24, '#6b4a2c', '#3a7d3e', '#5aa351', '#94c767');
   },
   winter(x) {
-    for (let i = 0; i < 3; i++) { x.strokeStyle = ['#a8f0d444', '#c9b6ff44', '#a8f0d433'][i]; x.lineWidth = H * 0.05; x.beginPath(); for (let u = 0; u <= W + 20; u += 20) x.lineTo(u, H * (0.16 + i * 0.07) + Math.sin(u / W * 6 + i) * H * 0.035); x.stroke(); }   // Polarlicht
     for (const [a, b] of [[0.06, 0.36], [0.17, 0.28], [0.8, 0.27], [0.92, 0.42]]) {
       const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; trees.push({ x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#fff', '#dfe9f5', '#3f6b63'], bark: '#4a3a38' }); poly(x, '#4a3a38', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
       for (let i = 0; i < 4; i++) { const y = by - h * (0.1 + i * 0.2), q = w * (1 - i * 0.2); poly(x, '#3f6b63', tx - q, y, tx, y - h * 0.32, tx + q, y); poly(x, '#f6faff', tx - q * 0.62, y - h * 0.12, tx, y - h * 0.32, tx + q * 0.62, y - h * 0.12, tx + q * 0.3, y - h * 0.09, tx, y - h * 0.13, tx - q * 0.3, y - h * 0.09); }
     }
   }
 });
+/* Was hinter den Bäumen liegt und beim Schießen heil bleibt */
+const BACKDROP = {
+  leuchtturm(x) {
+    x.fillStyle = '#3f93b8'; x.fillRect(0, H * 0.6, W, H * 0.1); x.fillStyle = '#ffffff55'; for (let i = 0; i < 26; i++) x.fillRect(rnd(0, W), H * rnd(0.607, 0.655), rnd(18, 60) * S, 2 * S);
+  },
+  winter(x) {
+    for (let i = 0; i < 3; i++) { x.strokeStyle = ['#a8f0d444', '#c9b6ff44', '#a8f0d433'][i]; x.lineWidth = H * 0.05; x.beginPath(); for (let u = 0; u <= W + 20; u += 20) x.lineTo(u, H * (0.16 + i * 0.07) + Math.sin(u / W * 6 + i) * H * 0.035); x.stroke(); }   // Polarlicht
+  }
+};
 const DEKO = {
   sonnenblume(x, cx, by, q) {
     x.strokeStyle = '#3f7a2c'; x.lineWidth = 6 * q; x.beginPath(); x.moveTo(cx, by + 40 * q); x.quadraticCurveTo(cx - 6 * q, by - 20 * q, cx, by - 60 * q); x.stroke();
@@ -429,6 +439,9 @@ function resize() {
       for (const [dx, q] of [[-1.5, 0.7], [-0.5, 1.1], [0.7, 0.9], [1.7, 0.6]]) { x.beginPath(); x.ellipse(W * cx + dx * r * S, H * cy, r * q * 1.4 * S, r * q * 0.62 * S, 0, 0, 7); x.fill(); }
     ridge(x, H * 0.56, H * 0.035, 7, A.hills[0]);
     ridge(x, H * 0.61, H * 0.025, 11, A.hills[1]);
+    BACKDROP[A.scene]?.(x);
+  });
+  forest = layer(W, H, x => {                          // eigene Ebene, damit Schüsse Lücken reißen können
     for (let i = 0; i < 16; i++) {                     // Waldrand
       const tx = W * (i / 15) + rnd(-20, 20), r = rnd(18, 34) * S, ty = H * 0.63;
       if (A.open || (i > 5 && i < 9)) continue;
@@ -446,6 +459,7 @@ function resize() {
   });
   front = grass(A.grass, A.root, H * 0.27, false, A.bloom);
   bugs = Array.from({ length: Math.round(Math.max(6, Math.min(12, W / 110))) }, (_, i) => ({ x: rnd(0, W), y: H * rnd(0.6, 0.86), a: rnd(0, 6), b: rnd(0, 6), v: rnd(0.7, 1.3) * (i % 2 ? 1 : -1) }));
+  for (const q of scars) scar(q);
   if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (ow && plane) { plane.x *= W / ow; plane.vx *= W / ow; plane.y *= H / oh; if (plane.band) { plane.band.x *= W / ow; plane.band.y *= H / oh; } }
   if (mode === 'play') measure();
@@ -776,9 +790,91 @@ function guest(kind, d) {
     vx: dir * Math.max(W / KINDS[kind].cross, (d === SKY ? 190 : 140) * S) * (d === SKY ? L.speed : 1), vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'fly' });
   birds.sort((a, b) => a.d.size - b.d.size);
 }
+/* Schussspuren: bleiben bis zum Ende der Runde. Lage als Anteil der Bildgröße, damit sie einen Größenwechsel überstehen */
+function mark(k, more) {
+  const q = { k, x: aim.x / W, y: aim.y / H, z: mg() ? 0.7 : 1, ...more };
+  if (scars.length < 500) { scars.push(q); scar(q); }
+}
+function scar(q) {
+  const px = q.x * W, py = q.y * H;
+  if (q.k === 'tree') {                         // Laub weg, dahinter kahle Äste
+    const t = trees[q.i]; if (!t) return;
+    const x = forest.c.getContext('2d'), R = Math.max(7 * S, Math.min(t.rx, t.ry) * 0.34) * q.z;
+    x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath();
+    for (let i = 0; i < 11; i++) { const a = i * 0.571 + rnd(-0.2, 0.2), d = i ? R * rnd(0.35, 0.8) : 0, e = R * rnd(0.3, 0.5), cx = px + Math.cos(a * 2) * d, cy = py + Math.sin(a * 2) * d; x.moveTo(cx + e * 1.4, cy); x.ellipse(cx, cy, e * 1.4, e * 0.75, 0, 0, 7); }
+    x.fill();
+    x.globalCompositeOperation = 'destination-over'; x.strokeStyle = t.bark; x.lineCap = 'round';
+    const bx = t.x, by = Math.max(py + R * 0.6, t.y + t.ry * 0.75), ex = px + (px - bx) * 0.12, ey = py - R * 0.55, w = Math.max(1.6, Math.min(5, t.ry * 0.055));
+    x.lineWidth = w; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + (px - bx) * 0.35, (by + py) / 2, ex, ey); x.stroke();
+    x.lineWidth = w * 0.55; x.beginPath(); for (const [u, a, l] of [[0.1, -0.9, 0.75], [0.35, 0.8, 0.7], [-0.25, 1.1, 0.8], [-0.1, -1.3, 0.55]]) { const ax = px + (ex - px) * u, ay = py - R * u; x.moveTo(ax, ay); x.lineTo(ax + Math.sin(a) * R * l, ay - Math.cos(a) * R * l); } x.stroke();
+    x.restore(); return;
+  }
+  const w = 30 * S * q.z, L = land();
+  if (py > H * 0.775) {                         // hohes Gras vorn: Halme in Schusshöhe gekappt
+    const x = front.c.getContext('2d'), sway = calm.matches ? 0 : Math.sin(time * 1.1) * 0.035, lx = px + 60 - sway * (py - H - 2), ly = Math.min(py, H * 0.94) - (H + 2 - front.h), n = 9;
+    const cut = Array.from({ length: n + 1 }, (_, i) => [lx - w + i * 2 * w / n, ly + rnd(-7, 9) * S - (Math.abs(i / n - 0.5) * 2) ** 3 * 26 * S]);
+    x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(lx - w * 1.25, 0); for (const [a, b] of cut) x.lineTo(a, b); x.lineTo(lx + w * 1.25, 0); x.fill();
+    x.globalCompositeOperation = 'source-over';
+    for (const [a, b] of cut) { const h = rnd(10, 24) * S, l = rnd(-4, 4) * S; x.fillStyle = pick(L.grass); x.beginPath(); x.moveTo(a - 5 * S, b + 34 * S); x.lineTo(a + l - 3.4 * S, b - h * 0.4); x.lineTo(a + l + 3.4 * S, b - h * 0.4 - 4 * S); x.lineTo(a + 5 * S, b + 34 * S); x.fill(); x.fillStyle = '#f2e9b8'; x.beginPath(); x.ellipse(a + l, b - h * 0.4 - 2 * S, 3.8 * S, 1.7 * S, -0.5, 0, 7); x.fill(); }   // Stoppeln mit heller Schnittstelle
+    for (let i = 0; i < 3; i++) { x.save(); x.translate(lx + rnd(-0.8, 0.8) * w, ly + 6 * S); x.rotate(rnd(0.9, 1.5) * pick([-1, 1])); blade(x, 0, 0, rnd(28, 44) * S, rnd(-6, 6) * S, 3.4 * S, pick(L.grass)); x.restore(); }          // geknickte Halme
+    x.restore(); return;
+  }
+  const x = field.c.getContext('2d'), e = S * q.z * (0.55 + Math.max(0, q.y - 0.68) * 4);                          // Feld weiter hinten: kahle Stelle mit Stoppeln
+  x.fillStyle = L.soil; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, k = i % 2 ? 0.75 : 1.1; x.lineTo(px + Math.cos(a) * 34 * e * k, py + Math.sin(a) * 13 * e * k); } x.fill();
+  x.fillStyle = '#3b231433'; x.beginPath(); x.ellipse(px, py + 2 * e, 24 * e, 7 * e, 0, 0, 7); x.fill();
+  for (let i = -4; i < 5; i++) { const a = px + i * 7 * e, b = py + rnd(2, 9) * e, h = rnd(6, 13) * e; x.fillStyle = pick(L.field); x.fillRect(a, b - h, 3.6 * e, h); x.fillStyle = '#f7efc4'; x.fillRect(a, b - h, 3.6 * e, 1.8 * e); }
+}
+
+/* ---------- Der andere Schütze ---------- */
+const HUNT = { up: 0.35, look: 2.3, lie: 3.6 };         // Sekunden: auftauchen, glotzen, ohnmächtig liegen
+function sendHunter() {
+  const a = Math.random() < 0.5 && right() > W * 0.68 ? rnd(W * 0.64, Math.min(W * 0.9, right())) : rnd(W * 0.12, W * 0.36);
+  hunters--; hunterIn = rnd(13, 22); hunter = { x: Math.max(62 * S, a), y: H * 0.8, t: 0, st: 'up', d: { size: 0.9 }, dir: 1, say: 'Uff!' }; sound.huh();
+}
+function moveHunter(dt) {
+  const h = hunter; h.t += dt;
+  if (h.st === 'up' ? h.t > HUNT.up * 2 + HUNT.look : h.t > HUNT.lie + 1.1) hunter = null;
+}
+const hunterUp = h => Math.max(0, Math.min(1, h.t / HUNT.up, (HUNT.up * 2 + HUNT.look - h.t) / HUNT.up));
+function shootHunter() {
+  const h = hunter; if (!h || h.st !== 'up') return false;
+  const u = hunterUp(h), z = S, dx = aim.x - h.x, dy = aim.y - (h.y + (1 - u) * 170 * z), pad = aim.touch ? 8 : 2;
+  if (u < 0.4 || aim.y > H * 0.82 || !((dx / (34 * z + pad)) ** 2 + ((dy + 84 * z) / (44 * z + pad)) ** 2 < 1 || (Math.abs(dx) < 46 * z + pad && dy > -44 * z))) return false;
+  h.st = 'hit'; h.t = 0; points(-20, h.x, h.y - 70 * z); sound.oops(); sound.thud(); return true;
+}
+function drawHunter() {
+  const h = hunter; if (!h) return;
+  const el = (cx, cy, a, b, c, w = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, a, b, w, 0, 7); g.fill(); }, hit = h.st === 'hit', fall = hit ? Math.min(1, Math.max(0, h.t - 0.45) / 0.55) : 0;
+  g.save(); g.translate(h.x, h.y); g.scale(S, S);
+  if (fall < 1) {
+    if (hit) { g.translate(0, fall * fall * 120); g.scale(1 - fall * 0.12, Math.cos(fall * 1.35)); g.rotate(Math.sin(h.t * 16) * 0.05 * (1 - fall)); }       // kippt nach hinten weg
+    else g.translate(0, (1 - hunterUp(h)) * 170);
+    g.save(); g.translate(36, -20); g.rotate(0.24); g.fillStyle = '#2f3538'; g.fillRect(-3, -118, 7, 90); g.fillStyle = '#7a4320'; g.fillRect(-5, -52, 11, 84); g.restore();       // Flinte über der Schulter
+    g.fillStyle = '#4f6b34'; g.beginPath(); g.moveTo(-50, 90); g.quadraticCurveTo(-54, -30, -22, -40); g.lineTo(22, -40); g.quadraticCurveTo(54, -30, 50, 90); g.fill();
+    poly(g, '#e9dcc0', -13, -42, 13, -42, 0, -14); poly(g, '#3a5226', -22, -41, -12, -44, 2, -8, -8, 6); poly(g, '#3a5226', 22, -41, 12, -44, -2, -8, 8, 6); for (const y of [16, 34]) el(0, y, 3.4, 3.4, '#e2b13c');
+    const tilt = hit ? 0 : Math.sin(h.t * 2.6) * 0.1; g.translate(0, -48); g.rotate(tilt); g.translate(0, 48);
+    el(0, -46, 11, 12, '#d99a72'); el(-29, -80, 7, 9, '#e0a47c'); el(29, -80, 7, 9, '#e0a47c'); el(0, -80, 28, 32, '#efb98f'); el(-17, -66, 7, 5, '#e8896f88'); el(17, -66, 7, 5, '#e8896f88');
+    if (hit) { g.strokeStyle = '#3b2314'; g.lineWidth = 2.4; for (const e of [-12, 12]) { el(e, -87, 12, 13, '#fff'); g.beginPath(); for (let i = 0; i < 26; i++) { const a = i * 0.5 + h.t * 9; g.lineTo(e + Math.cos(a) * i * 0.4, -87 + Math.sin(a) * i * 0.42); } g.stroke(); } el(0, -56, 7, 6, '#7a2b22'); }
+    else {
+      const blink = h.t % 1.3 > 1.2 ? 0.12 : 1, q = Math.min(1, h.t * 2.5);
+      for (const e of [-12.5, 12.5]) { el(e, -88, 14.5 * q, 16 * q * blink, '#3b2314'); el(e, -88, 12.5 * q, 14 * q * blink, '#fff'); if (blink === 1) el(e * 0.72, -86, 3.6, 3.6, '#1c100a'); }       // glotzt, leicht schielend
+      el(3, -56, 8, 5.5, '#7a2b22'); g.fillStyle = '#fff'; g.fillRect(-1, -61, 5, 5);
+    }
+    el(0, -73, 7, 6, '#e0906a'); g.fillStyle = '#8a5a2c'; g.beginPath(); g.moveTo(0, -69); g.quadraticCurveTo(-16, -74, -24, -60); g.quadraticCurveTo(-10, -60, 0, -65); g.quadraticCurveTo(10, -60, 24, -60); g.quadraticCurveTo(16, -74, 0, -69); g.fill();       // Schnauzbart
+    const hop = hit ? Math.min(1, h.t * 5) * 14 : 0; el(0, -104 - hop, 41, 8, '#33491f'); g.fillStyle = '#45602c'; g.beginPath(); g.moveTo(-26, -105 - hop); g.quadraticCurveTo(-24, -136 - hop, -4, -131 - hop); g.quadraticCurveTo(22, -138 - hop, 26, -105 - hop); g.fill(); g.fillStyle = '#7a4320'; g.fillRect(-26, -112 - hop, 52, 6); el(24, -127 - hop, 4, 17, '#d1451b', 0.5);
+  } else {                                        // ohnmächtig: nur die Stiefel ragen aus dem Gras
+    const out = Math.min(1, (h.t - 1) * 4, Math.max(0, (HUNT.lie + 1 - h.t) * 3)), wob = Math.sin(h.t * 3) * 0.05; g.translate(0, (1 - out) * 110);
+    for (const e of [-1, 1]) { g.save(); g.translate(e * 19, 40); g.rotate(e * 0.2 + wob); g.fillStyle = '#5a6b3f'; g.fillRect(-10, -58, 20, 90); g.fillStyle = '#4a2f1b'; g.beginPath(); g.roundRect(-12, -96, 24, 46, 6); g.fill(); g.beginPath(); g.roundRect(e > 0 ? -12 : -25, -106, 37, 18, 8); g.fill(); g.fillStyle = '#2b1a10'; g.beginPath(); g.roundRect(e > 0 ? -13 : -26, -110, 39, 7, 3); g.fill(); g.restore(); }
+  }
+  if (hit && h.t > 0.25 && h.t < HUNT.lie) for (let i = 0; i < 4; i++) {                // Sternchen
+    const a = h.t * 4 + i * 1.57, cx = Math.cos(a) * 42, cy = (fall < 1 ? -118 + fall * 40 : -92) + Math.sin(a) * 11; g.fillStyle = i % 2 ? '#ffd75a' : '#fff3a8'; g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? 3.6 : 8.5, w = k * 0.628 + a; g.lineTo(cx + Math.cos(w) * q, cy + Math.sin(w) * q); } g.fill();
+  }
+  g.restore();
+}
+
 /* Schuss ins Gras: Ist gerade kein Huhn zu sehen, fliegen ein paar auf */
 function flush() {
-  feathers(aim.x, aim.y, 9, land().grass, 0.8); sound.rustle();
+  feathers(aim.x, aim.y, 9, land().grass, 0.8); sound.rustle(); mark('grass');
   if (birds.some(b => isHen(b) && b.st !== 'hit')) return;
   const L = LEVELS[lv];
   for (let n = Math.min(L.max, 1 + Math.floor(rnd(0, 3))); n > 0; n--) { const rest = launched < L.birds; if (rest || bonus > 0) spawn(aim.x + rnd(-110, 110) * S, !rest); }
@@ -788,6 +884,7 @@ function flush() {
 function shakeTree() {
   const q = trees.findLast(q => ((aim.x - q.x) / (q.rx + 4)) ** 2 + ((aim.y - q.y) / (q.ry + 4)) ** 2 < 1);
   if (!q) return false;
+  mark('tree', { i: trees.indexOf(q) });
   const big = Math.min(1, q.ry / (H * 0.09));
   for (let i = 0; i < 8 + 10 * big; i++) bits.push({ k: 'leaf', x: aim.x + rnd(-0.35, 0.35) * q.rx, y: aim.y + rnd(-0.25, 0.25) * q.ry, z: 0.75, vx: rnd(-60, 60) * S, vy: rnd(-70, 20) * S, r: rnd(0, 6), vr: rnd(-4, 4), life: rnd(1.4, 2.6), c: pick(q.c) });
   if (Math.random() < 0.6) bits.push({ k: 'twig', x: aim.x, y: aim.y, z: 0.6 + 0.5 * big, vx: rnd(-40, 40) * S, vy: -40 * S, r: rnd(-0.6, 0.6), vr: rnd(-3, 3), life: 1.9, c: q.bark, l: pick(q.c) });
@@ -806,7 +903,9 @@ function points(n, x, y) {
 }
 function begin(restore) {
   const L = LEVELS[lv];
-  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; gulls = L.extra; ammo = MG.clip; sparrows = SPARROWS; planes = PLANES; }
+  if (!restore) { score = 0; shots = 0; extra = L.extra; launched = 0; left = Math.min(90, L.time); bonus = BONUS; gulls = L.extra; ammo = MG.clip; sparrows = SPARROWS; planes = PLANES; hunters = HUNTERS; }
+  if (scars.length) { scars = []; resize(); }                 // neue Runde, heile Landschaft
+  hunter = null; hunterIn = rnd(6, 14);
   quiet(); plane = null; chutes = []; idle = 0; planeIn = rnd(9, 18); burst = loading = 0; held = false; gullIn = left / (gulls + 1.5) * rnd(0.35, 0.8); for (const b of bugs) b.off = 0;
   gap = 0.8; troop = 1; extraIn = left / (extra + 1.5) * rnd(0.6, 1); pops = []; birds = []; bits = []; shot = null;
   mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur(); hud(); measure();
@@ -816,7 +915,7 @@ function unlock() { while (save.open < LEVELS.length - 1 && players.concat(me).s
 function start() { if (!takeName()) return; audio(); stopBand(); begin(); }
 function finish() {
   const L = LEVELS[lv], record = score > (me.best[lv] || 0), end = lv === LEVELS.length - 1;
-  quiet(); plane = null; chutes = [];
+  quiet(); plane = null; chutes = []; hunter = null;
   won = score >= L.goal; fresh = !won || end; mode = 'end'; pops = []; birds = []; shot = null; cv.classList.remove('play');
   if (record) me.best[lv] = score;
   if (won) { save.open = Math.max(save.open, Math.min(lv + 1, LEVELS.length - 1)); sound.win(); }
@@ -831,14 +930,14 @@ function finish() {
   else if (won) { choose(lv + 1); $('go').textContent = `Weiter zu Level ${lv + 1}`; } else { choose(lv); $('go').textContent = 'Nochmal'; }
 }
 function choose(i) {
-  const paint = i !== lv; lv = i; if (paint) resize();
+  const paint = i !== lv; lv = i; if (paint) { scars = []; resize(); }
   $('levels').innerHTML = LEVELS.map((L, n) => `<button type="button" id="level-${n + 1}" data-n="${n}" aria-pressed="${n === lv}" aria-label="Level ${n + 1}: ${L.name}${n > save.open ? ', noch gesperrt' : ''}" ${n > save.open ? 'disabled' : ''}>${n + 1}</button>`).join('');
   hud();
 }
 function intro() {
   const L = LEVELS[lv];
   $('title').textContent = lv ? `Level ${lv + 1}: ${L.name}` : 'Rebhuhnjagd';
-  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
+  $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10, der andere Schütze 20. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
   $('go').textContent = 'Los geht’s';
 }
 function measure() { topY = Math.max(...['board', 'clock', 'sound', 'full'].map(i => $(i).getBoundingClientRect().bottom)); }
@@ -909,7 +1008,7 @@ function impact() {
     sound.cackle(b);
     return;
   }
-  if (shootPlane()) return;
+  if (shootHunter() || shootPlane()) return;
   for (const b of bugs) {
     const [x, y] = bugAt(b), q = 13 * S + (aim.touch ? 9 : 4);
     if (b.off > time || (aim.x - x) ** 2 + (aim.y - y) ** 2 > q * q) continue;
@@ -941,6 +1040,8 @@ function update(dt, real) {
   if (launched >= L.birds && !birds.length && !plane) { idle += dt; if (bonus <= 0 || idle > 6) return finish(); } else idle = 0;
   planeIn -= dt; if (!plane && planes > 0 && planeIn <= 0 && left > 9) sendPlane(Math.random() < 0.6);
   if (plane) movePlane(dt);
+  hunterIn -= dt; if (!hunter && hunters > 0 && hunterIn <= 0 && left > 5) sendHunter();
+  if (hunter) moveHunter(dt);
   gap -= dt;
   if (!birds.length) gap = Math.min(gap, 1.2);   // nie lange Leerlauf
   if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit' && isHen(b)).length < L.max) spawn();
@@ -1032,7 +1133,7 @@ function draw() {
   // Rascheln kurz vor dem Abflug
   const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
     for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? land().field[i % 2 ? 2 : 1] : land().grass[i % 2 ? 2 : 0]); };
-  g.drawImage(back.c, 0, 0, W, H);
+  g.drawImage(back.c, 0, 0, W, H); g.drawImage(forest.c, 0, 0, W, H);
   drawPlane();
   flock(true);
   g.drawImage(field.c, 0, 0, W, H);
@@ -1046,6 +1147,7 @@ function draw() {
       drawBird('duenn', W * 0.74, H * 0.5 - bob, wide, -1, { t: t + 0.05, hit });
     }
   }
+  drawHunter();
   flock(false);
   // hohes Gras davor, wiegt sich leicht
   const sway = calm.matches ? 0 : Math.sin(time * 1.1) * 0.035;
@@ -1067,6 +1169,7 @@ function draw() {
   }
   for (const b of birds) if (b.st === 'hit' && b.t < 1.1) bubble(b);
   if (plane?.st === 'hit' && plane.t < 1.2) bubble(plane);
+  if (hunter?.st === 'hit' && (hunter.t < 0.5 || (hunter.t > 1.3 && hunter.t < HUNT.lie))) bubble({ ...hunter, y: hunter.y - 58 * S, say: hunter.t < 0.5 ? 'Uff!' : 'Nur ohnmächtig!' });
   if (mode === 'play' && launched >= LEVELS[lv].birds && bonus > 0 && idle > 0.3) {
     g.font = `${Math.min(34 * S, W / 13)}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8 * S; g.strokeStyle = '#fff'; g.fillStyle = '#4c7216';
     g.strokeText('Schieß ins Gras!', W / 2, H * 0.6); g.fillText('Schieß ins Gras!', W / 2, H * 0.6);
@@ -1122,11 +1225,11 @@ const boot = d => {
   $('version').textContent = 'Version ' + VERSION; unlock(); lv = save.open;
   resize();
   choose(lv); intro();
-  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, ammo = MG.clip } = d); begin(true); }
+  if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, hunters = 0, ammo = MG.clip } = d); begin(true); }
   hud(); requestAnimationFrame(frame);
 };
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, gulls, ammo, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
+hot?.snapshot?.(() => ({ mode, lv, score, shots, extra, gulls, hunters, ammo, bonus, sparrows, planes, launched: launched - birds.filter(b => b.st !== 'hit' && b.plan).length, left }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>
