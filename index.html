@@ -105,7 +105,7 @@ const cv = $('c'), g = cv.getContext('2d');
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
    extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
-const VERSION = '1.9';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
+const VERSION = '2.0';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
@@ -183,7 +183,7 @@ let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
 let aim = { x: 0, y: 0, seen: false };
 let won = false, fresh = true;   // fresh = ein neues Spiel beginnt, also nach dem Namen fragen
 let trees = [], bonus = 0, sparrows = 0, planes = 0, planeIn = 0, plane = null, chutes = [], idle = 0;
-let forest, scars = [], hunter = null, hunters = 0, hunterIn = 0;   // scars: Schussspuren dieser Runde in Laub und Gras
+let forest, things = [], scars = [], hunter = null, hunters = 0, hunterIn = 0;   // scars: Schussspuren dieser Runde in Laub und Gras
 let gulls = 0, gullIn = 0, topY = 0;                 // topY: Unterkante der Anzeigen, darüber fliegt niemand
 let gun = 'luft', ammo = MG.clip, burst = 0, burstIn = 0, held = false, loading = 0;
 try { if (localStorage.getItem('rebhuhn-waffe') === 'mg') gun = 'mg'; } catch {}
@@ -285,6 +285,10 @@ const sound = {
   far() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(rnd(85, 120), t); o.frequency.exponentialRampToValueAtTime(38, t + 0.3); o.connect(env(t, 0.35, 0.2)); o.start(t); o.stop(t + 0.35); if (Math.random() < 0.35) for (let i = 0; i < 7; i++) hiss(t + 0.35 + i * rnd(0.05, 0.09), 0.03, 0.06, 3500); } },
   fuse() { if (ac) hiss(ac.currentTime + 0.5, 1.2, 0.12, 4500); },
   bang() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.3); o.connect(env(t, 0.38, 1.1)); o.start(t); o.stop(t + 0.38); hiss(t, 0.28, 1, 1200); } },
+  chop() { if (ac) { hiss(ac.currentTime, 0.05, 0.7, 1300); hiss(ac.currentTime + 0.03, 0.09, 0.3, 500); } },
+  chip() { if (ac) { hiss(ac.currentTime, 0.035, 0.6, 3000); for (let i = 0; i < 3; i++) hiss(ac.currentTime + 0.09 + i * 0.06, 0.03, 0.16, 2300 + i * 500); } },
+  timber() { if (ac) for (let i = 0; i < 9; i++) hiss(ac.currentTime + 0.1 + (i / 9) ** 0.8 * 0.95, 0.05, 0.25 + i * 0.03, rnd(500, 1100)); },
+  crash() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.35); o.connect(env(t, 0.42, 1)); o.start(t); o.stop(t + 0.42); hiss(t, 0.4, 0.6, 800); for (let i = 0; i < 6; i++) hiss(t + 0.1 + i * 0.08, 0.12, 0.2, 3200); } },
   huh() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(150, t + 0.12); o.frequency.linearRampToValueAtTime(290, t + 0.32); o.connect(env(t, 0.34, 0.35)); o.start(t); o.stop(t + 0.34); } },
   thud() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime + 0.95; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); o.connect(env(t, 0.22, 0.9)); o.start(t); o.stop(t + 0.22); hiss(t, 0.18, 0.3, 900); } },
   tree() { if (ac) { for (let i = 0; i < 6; i++) hiss(ac.currentTime + i * 0.07, 0.12, 0.22 - i * 0.025, 3000 + i * 300); hiss(ac.currentTime, 0.05, 0.5, 900); } },
@@ -343,8 +347,16 @@ function flower(x, cx, cy, q, c) {
   x.fillStyle = '#f2b52c'; x.beginPath(); x.arc(cx, cy, q * 0.6, 0, 7); x.fill();
 }
 /* Laubbaum: Stamm mit Ästen, Krone aus Kugeln mit Licht von rechts oben */
-function tree(x, tx, by, h, bark, dark, mid, light, fruit) {
-  trees.push({ x: tx, y: by - h * 0.66, rx: h * 0.46, ry: h * 0.33, c: [dark, mid, light], bark });
+/* Großer Baum oder Gebäude auf eigener Ebene, gemalt in Bildschirmkoordinaten: kann einzeln Löcher bekommen oder umfallen */
+function piece(x0, y0, w, h, paint, t) {
+  x0 = Math.floor(x0); y0 = Math.floor(y0);
+  const p = Object.assign(layer(w, h, x => { x.translate(-x0, -y0); paint(x); }), { x0, y0, t, fall: null });
+  if (t) { t.p = p; t.cut = 0; trees.push(t); }
+  things.push(p);
+}
+const scaled = (cx, by, x0, y0, x1, y1, paint) => { const u = H / 640; piece(cx + x0 * u, by + y0 * u, (x1 - x0) * u, (y1 - y0) * u, x => { x.save(); x.translate(cx, by); x.scale(u, u); paint(x); x.restore(); }); };
+function tree(_, tx, by, h, ...c) { piece(tx - h * 0.5, by - h * 1.02, h, h * 1.06, x => paintTree(x, tx, by, h, ...c), { x: tx, y: by - h * 0.66, rx: h * 0.46, ry: h * 0.33, c: c.slice(1, 4), bark: c[0], hw: h * 0.06, top: by - h * 0.36 }); }
+function paintTree(x, tx, by, h, bark, dark, mid, light, fruit) {
   x.save(); x.translate(tx, by); x.scale(h / 100, h / 100);
   x.fillStyle = bark; x.beginPath(); x.moveTo(-8, 2); x.quadraticCurveTo(-4, -22, -5, -42); x.lineTo(-22, -60); x.lineTo(-18, -63); x.lineTo(-1, -50); x.lineTo(2, -70); x.lineTo(6, -48); x.lineTo(22, -62); x.lineTo(25, -58); x.lineTo(7, -38); x.quadraticCurveTo(5, -18, 11, 2); x.fill();
   const P = [[-26, -60, 17], [-12, -76, 19], [10, -80, 19], [28, -62, 17], [2, -60, 21], [-34, -48, 10], [36, -50, 11]];
@@ -356,50 +368,52 @@ const poly = (x, c, ...p) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i
 const SCENES = {
   apfelbaum(x) { tree(x, W * 0.13, H * 0.69, H * 0.36, '#6b4a2c', '#3f7a3a', '#569447', '#7db35a', '#d8301f'); },
   muehle(x) {
-    x.save(); x.translate(W * 0.16, H * 0.68); x.scale(H / 640, H / 640);
+    scaled(W * 0.16, H * 0.68, -98, -222, 98, 3, x => {
     poly(x, '#f4ead2', -34, 0, -22, -120, 22, -120, 34, 0); poly(x, '#d9caa6', 6, 0, 4, -120, 22, -120, 34, 0);
     poly(x, '#a5462a', -28, -118, 0, -152, 28, -118); poly(x, '#6b4a2c', -9, 0, -9, -28, 9, -28, 9, 0); poly(x, '#5b86a8', -7, -84, -7, -68, 7, -68, 7, -84);
     x.translate(0, -122); x.rotate(0.35);
     for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = '#6b4a2c'; x.fillRect(-2, 0, 4, 92); x.fillStyle = '#fffaf0'; x.fillRect(2, 18, 20, 72); x.fillStyle = '#d8c9a8'; for (let k = 0; k < 4; k++) x.fillRect(2, 34 + k * 17, 20, 2); }
-    x.fillStyle = '#6b4a2c'; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill(); x.restore();
+    x.fillStyle = '#6b4a2c'; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill(); });
     tree(x, W * 0.9, H * 0.69, H * 0.24, '#6b4a2c', '#2f7a48', '#479a58', '#74bd6a');
   },
   eiche(x) { tree(x, W * 0.86, H * 0.7, H * 0.4, '#573620', '#a8431c', '#d06a26', '#eda545'); tree(x, W * 0.07, H * 0.68, H * 0.22, '#573620', '#b8741f', '#dc9a30', '#f2c65c'); },
   scheune(x) {
-    x.save(); x.translate(W * 0.18, H * 0.685); x.scale(H / 640, H / 640);
+    scaled(W * 0.18, H * 0.685, -73, -131, 97, 4, x => {
     x.fillStyle = '#cfc3c0'; x.beginPath(); x.roundRect(58, -128, 36, 130, [18, 18, 0, 0]); x.fill(); x.fillStyle = '#a2949a'; x.fillRect(78, -112, 16, 114);
     poly(x, '#8f2b22', -62, 0, -62, -62, -36, -98, 0, -114, 36, -98, 62, -62, 62, 0); poly(x, '#4a2a35', -70, -60, -40, -104, 0, -122, 40, -104, 70, -60, 62, -58, 34, -96, 0, -112, -34, -96, -62, -58);
     poly(x, '#f3dfcf', -22, 0, -22, -46, 22, -46, 22, 0); poly(x, '#7a221b', -18, 0, -18, -42, 18, -42, 18, 0);
-    x.strokeStyle = '#f3dfcf'; x.lineWidth = 4; x.beginPath(); x.moveTo(-18, 0); x.lineTo(18, -42); x.moveTo(18, 0); x.lineTo(-18, -42); x.stroke(); poly(x, '#ffd27a', -9, -84, -9, -66, 9, -66, 9, -84); x.restore();
-    for (const [a, b] of [[0.8, 0.3], [0.88, 0.37], [0.95, 0.27]]) { trees.push({ x: W * a, y: H * (0.68 - b / 2), rx: 15 * S, ry: H * b / 2, c: ['#4d3049', '#6d4560', '#8a5a78'], bark: '#3a2436' }); x.fillStyle = '#4d3049'; x.beginPath(); x.ellipse(W * a, H * (0.68 - b / 2), 15 * S, H * b / 2, 0, 0, 7); x.fill(); x.fillStyle = '#6d4560'; x.beginPath(); x.ellipse(W * a + 4 * S, H * (0.67 - b / 2), 7 * S, H * b * 0.42, 0, 0, 7); x.fill(); }
+    x.strokeStyle = '#f3dfcf'; x.lineWidth = 4; x.beginPath(); x.moveTo(-18, 0); x.lineTo(18, -42); x.moveTo(18, 0); x.lineTo(-18, -42); x.stroke(); poly(x, '#ffd27a', -9, -84, -9, -66, 9, -66, 9, -84); });
+    for (const [a, b] of [[0.8, 0.3], [0.88, 0.37], [0.95, 0.27]]) { piece(W * a - 17 * S, H * (0.68 - b) - 2, 34 * S, H * b + 4, x => { x.fillStyle = '#4d3049'; x.beginPath(); x.ellipse(W * a, H * (0.68 - b / 2), 15 * S, H * b / 2, 0, 0, 7); x.fill(); x.fillStyle = '#6d4560'; x.beginPath(); x.ellipse(W * a + 4 * S, H * (0.67 - b / 2), 7 * S, H * b * 0.42, 0, 0, 7); x.fill(); }, { x: W * a, y: H * (0.68 - b / 2), rx: 15 * S, ry: H * b / 2, c: ['#4d3049', '#6d4560', '#8a5a78'], bark: '#3a2436', hw: 13 * S, top: H * (0.68 - b * 0.2) }); }
   },
   tannen(x) {
     for (const [a, b] of [[0.04, 0.3], [0.13, 0.42], [0.22, 0.26], [0.93, 0.34]]) {
-      const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; trees.push({ x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#262b4f', '#3b4270', '#4f5a8c'], bark: '#2b2540' }); poly(x, '#2b2540', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
+      const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; piece(tx - w, by - h * 1.04, w * 2, h * 1.05, x => { poly(x, '#2b2540', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
       for (let i = 0; i < 4; i++) { const y = by - h * (0.1 + i * 0.2), q = w * (1 - i * 0.2); poly(x, '#262b4f', tx - q, y, tx, y - h * 0.32, tx + q, y); poly(x, '#3b4270', tx + q * 0.1, y, tx, y - h * 0.32, tx + q, y); }
+      }, { x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#262b4f', '#3b4270', '#4f5a8c'], bark: '#2b2540', hw: w * 0.2, top: by - h * 0.26 });
     }
   }
 };
 Object.assign(SCENES, {
   leuchtturm(x) {
-    x.save(); x.translate(W * 0.6, H * 0.62); x.scale(H / 640, H / 640); poly(x, '#7a4320', -30, -4, 34, -4, 24, 10, -22, 10); poly(x, '#fffaf0', -2, -10, -2, -74, -32, -10); poly(x, '#e8574a', 3, -10, 3, -66, 28, -10); x.restore();
-    x.save(); x.translate(W * 0.15, H * 0.69); x.scale(H / 640, H / 640); poly(x, '#8d8576', -70, 4, -48, -24, -10, -34, 36, -28, 66, 4);
+    scaled(W * 0.6, H * 0.62, -34, -77, 37, 12, x => { poly(x, '#7a4320', -30, -4, 34, -4, 24, 10, -22, 10); poly(x, '#fffaf0', -2, -10, -2, -74, -32, -10); poly(x, '#e8574a', 3, -10, 3, -66, 28, -10); });
+    scaled(W * 0.15, H * 0.69, -73, -227, 69, 6, x => { poly(x, '#8d8576', -70, 4, -48, -24, -10, -34, 36, -28, 66, 4);
     for (let i = 0; i < 6; i++) { const a = 25 - i * 2, b = a - 2; poly(x, i % 2 ? '#d1351b' : '#fffaf0', -a, -28 - i * 25, a, -28 - i * 25, b, -53 - i * 25, -b, -53 - i * 25); }
-    poly(x, '#3b231422', 5, -28, 25, -28, 13, -178, 3, -178); x.fillStyle = '#3b2f3a'; x.fillRect(-20, -184, 40, 6); x.fillStyle = '#ffe58a'; x.fillRect(-11, -206, 22, 22); x.fillStyle = '#3b2f3a'; x.fillRect(-1.5, -206, 3, 22); poly(x, '#a5230a', -16, -206, 0, -224, 16, -206); x.restore();
+    poly(x, '#3b231422', 5, -28, 25, -28, 13, -178, 3, -178); x.fillStyle = '#3b2f3a'; x.fillRect(-20, -184, 40, 6); x.fillStyle = '#ffe58a'; x.fillRect(-11, -206, 22, 22); x.fillStyle = '#3b2f3a'; x.fillRect(-1.5, -206, 3, 22); poly(x, '#a5230a', -16, -206, 0, -224, 16, -206); });
     tree(x, W * 0.89, H * 0.695, H * 0.27, '#6b4a2c', '#2f7a5c', '#4a9a70', '#7cbd86');
   },
   burg(x) {
-    x.save(); x.translate(W * 0.2, H * 0.675); x.scale(H / 640, H / 640); poly(x, '#7f9f5a', -130, 6, -80, -26, 80, -26, 130, 6);
+    scaled(W * 0.2, H * 0.675, -133, -206, 133, 8, x => { poly(x, '#7f9f5a', -130, 6, -80, -26, 80, -26, 130, 6);
     const wall = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b - h, w, h); for (let i = 0; i * 12 < w - 4; i++) x.fillRect(a + i * 12, b - h - 7, 7, 8); };
     wall(-70, -20, 140, 56, '#b9ac9c'); wall(-86, -18, 34, 92, '#a5988a'); wall(52, -18, 34, 92, '#a5988a'); wall(-20, -40, 40, 98, '#c7bbab');
     for (const [a, b] of [[-69, -117], [69, -117], [0, -145]]) { poly(x, '#a5462a', a - 22, b, a, b - 40, a + 22, b); x.strokeStyle = '#4a2f1b'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, b - 40); x.lineTo(a, b - 58); x.stroke(); poly(x, '#fbd84a', a, b - 58, a + 17, b - 52, a, b - 46); }
-    x.fillStyle = '#5b3a22'; x.beginPath(); x.arc(0, -36, 13, Math.PI, 0); x.lineTo(13, -20); x.lineTo(-13, -20); x.fill(); x.fillStyle = '#4a3f45'; for (const [a, b] of [[-69, -80], [69, -80], [0, -104], [-38, -52], [38, -52]]) { x.beginPath(); x.roundRect(a - 4, b, 8, 15, 4); x.fill(); } x.restore();
+    x.fillStyle = '#5b3a22'; x.beginPath(); x.arc(0, -36, 13, Math.PI, 0); x.lineTo(13, -20); x.lineTo(-13, -20); x.fill(); x.fillStyle = '#4a3f45'; for (const [a, b] of [[-69, -80], [69, -80], [0, -104], [-38, -52], [38, -52]]) { x.beginPath(); x.roundRect(a - 4, b, 8, 15, 4); x.fill(); } });
     tree(x, W * 0.8, H * 0.69, H * 0.3, '#6b4a2c', '#2f7a48', '#4f9d58', '#86c26c'); tree(x, W * 0.95, H * 0.69, H * 0.24, '#6b4a2c', '#3a7d3e', '#5aa351', '#94c767');
   },
   winter(x) {
     for (const [a, b] of [[0.06, 0.36], [0.17, 0.28], [0.8, 0.27], [0.92, 0.42]]) {
-      const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; trees.push({ x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#fff', '#dfe9f5', '#3f6b63'], bark: '#4a3a38' }); poly(x, '#4a3a38', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
+      const h = H * b, w = h * 0.24, tx = W * a, by = H * 0.69; piece(tx - w, by - h * 1.04, w * 2, h * 1.05, x => { poly(x, '#4a3a38', tx - w * 0.12, by, tx - w * 0.12, by - h * 0.2, tx + w * 0.12, by - h * 0.2, tx + w * 0.12, by);
       for (let i = 0; i < 4; i++) { const y = by - h * (0.1 + i * 0.2), q = w * (1 - i * 0.2); poly(x, '#3f6b63', tx - q, y, tx, y - h * 0.32, tx + q, y); poly(x, '#f6faff', tx - q * 0.62, y - h * 0.12, tx, y - h * 0.32, tx + q * 0.62, y - h * 0.12, tx + q * 0.3, y - h * 0.09, tx, y - h * 0.13, tx - q * 0.3, y - h * 0.09); }
+      }, { x: tx, y: by - h * 0.55, rx: w * 0.75, ry: h * 0.5, c: ['#fff', '#dfe9f5', '#3f6b63'], bark: '#4a3a38', hw: w * 0.2, top: by - h * 0.26 });
     }
   }
 });
@@ -457,7 +471,7 @@ function resize() {
   cv.width = Math.round(W * k); cv.height = Math.round(H * k);
   S = Math.max(0.75, Math.min(1.5, Math.min(W, H) / 620));
   const A = land(), night = A.night || silvester;
-  trees = [];                                           // Trefferflächen, füllen sich beim Zeichnen
+  trees = []; things = [];                              // Trefferflächen, füllen sich beim Zeichnen
   back = layer(W, H, x => {
     const sky = x.createLinearGradient(0, 0, 0, H * 0.7);
     sky.addColorStop(0, silvester ? '#0c1236' : LEVELS[lv].sky[0]); sky.addColorStop(1, silvester ? '#4a3f7c' : LEVELS[lv].sky[1]);
@@ -491,7 +505,7 @@ function resize() {
   });
   front = grass(A.grass, A.root, H * 0.27, false, A.bloom);
   bugs = Array.from({ length: Math.round(Math.max(6, Math.min(12, W / 110))) }, (_, i) => ({ x: rnd(0, W), y: H * rnd(0.6, 0.86), a: rnd(0, 6), b: rnd(0, 6), v: rnd(0.7, 1.3) * (i % 2 ? 1 : -1) }));
-  if (silvester) [forest, field, front].forEach(dusk);
+  if (silvester) [forest, field, front, ...things].forEach(dusk);
   for (const q of scars) scar(q);
   if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (ow && plane) { plane.x *= W / ow; plane.vx *= W / ow; plane.y *= H / oh; if (plane.band) { plane.band.x *= W / ow; plane.band.y *= H / oh; } }
@@ -833,7 +847,7 @@ function scar(q) {
   const px = q.x * W, py = q.y * H;
   if (q.k === 'tree') {                         // Laub weg, dahinter kahle Äste
     const t = trees[q.i]; if (!t) return;
-    const x = forest.c.getContext('2d'), R = Math.max(7 * S, Math.min(t.rx, t.ry) * 0.34) * q.z;
+    const x = (t.p || forest).c.getContext('2d'), R = Math.max(7 * S, Math.min(t.rx, t.ry) * 0.34) * q.z;
     x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath();
     for (let i = 0; i < 11; i++) { const a = i * 0.571 + rnd(-0.2, 0.2), d = i ? R * rnd(0.35, 0.8) : 0, e = R * rnd(0.3, 0.5), cx = px + Math.cos(a * 2) * d, cy = py + Math.sin(a * 2) * d; x.moveTo(cx + e * 1.4, cy); x.ellipse(cx, cy, e * 1.4, e * 0.75, 0, 0, 7); }
     x.fill();
@@ -841,6 +855,22 @@ function scar(q) {
     const bx = t.x, by = Math.max(py + R * 0.6, t.y + t.ry * 0.75), ex = px + (px - bx) * 0.12, ey = py - R * 0.55, w = Math.max(1.6, Math.min(5, t.ry * 0.055));
     x.lineWidth = w; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + (px - bx) * 0.35, (by + py) / 2, ex, ey); x.stroke();
     x.lineWidth = w * 0.55; x.beginPath(); for (const [u, a, l] of [[0.1, -0.9, 0.75], [0.35, 0.8, 0.7], [-0.25, 1.1, 0.8], [-0.1, -1.3, 0.55]]) { const ax = px + (ex - px) * u, ay = py - R * u; x.moveTo(ax, ay); x.lineTo(ax + Math.sin(a) * R * l, ay - Math.cos(a) * R * l); } x.stroke();
+    x.restore(); return;
+  }
+  if (q.k === 'trunk') {                        // Kerbe im Stamm
+    const t = trees[q.i]; if (!t?.p) return;
+    const x = t.p.c.getContext('2d'), e = q.side, d = t.hw * 2 * q.d, a = t.hw * 0.75 + 2;
+    x.save(); x.globalCompositeOperation = 'source-atop'; poly(x, '#e8c48a', t.x + e * t.hw * 1.3, py - a * 1.3, t.x + e * (t.hw - d) - e * 3, py, t.x + e * t.hw * 1.3, py + a * 1.3);
+    x.globalCompositeOperation = 'destination-out'; poly(x, '#000', t.x + e * t.hw * 1.6, py - a, t.x + e * (t.hw - d), py, t.x + e * t.hw * 1.6, py + a); x.restore(); return;
+  }
+  if (q.k === 'fall') { const p = trees[q.i]?.p; if (p) p.fall = { t: 9, dir: q.dir, cut: py }; return; }      // nach einem Größenwechsel: liegt schon
+  if (q.k === 'house') {                        // Einschussloch mit abgeplatztem Putz und Rissen
+    const p = things[q.i]; if (!p) return;
+    const x = p.c.getContext('2d'), R = Math.max(5, H / 640 * 9) * (q.z < 1 ? 0.8 : 1), blot = (c, k) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = R * k * (i % 2 ? 0.72 : 1) * rnd(0.85, 1.15); x.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d); } x.fill(); };
+    x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#3b2a26'; x.lineWidth = Math.max(1, R * 0.14); x.beginPath();
+    for (let i = 0; i < 5; i++) { let a = i * 1.257 + rnd(-0.4, 0.4), cx = px, cy = py; x.moveTo(cx, cy); for (let k = 0; k < 3; k++) { cx += Math.cos(a) * R * 0.75; cy += Math.sin(a) * R * 0.75; a += rnd(-0.7, 0.7); x.lineTo(cx, cy); } } x.stroke();
+    blot('#d9cbb8', 1.15); blot('#8a7768', 0.85); blot('#2b1f1c', 0.55);
+    if (q.deep) { x.globalCompositeOperation = 'destination-out'; blot('#000', 0.75); }                         // mehrfach getroffen: Loch geht durch
     x.restore(); return;
   }
   const w = 30 * S * q.z, L = lit(land());
@@ -975,21 +1005,62 @@ function flush() {
   for (let n = Math.min(L.max, 1 + Math.floor(rnd(0, 3))); n > 0; n--) { const rest = launched < L.birds; if (rest || bonus > 0) spawn(aim.x + rnd(-110, 110) * S, !rest); }
   gap = Math.max(gap, 1.5);
 }
+/* Ebene zeichnen; ein gefällter Baum kippt um die Schnittstelle, der Stumpf bleibt stehen */
+const FALL = 1.25;                                      // Sekunden bis zum Aufschlag
+function drawThing(p) {
+  const k = cv.width / W, put = () => g.drawImage(p.c, p.x0, p.y0, p.c.width / k, p.c.height / k), f = p.fall;
+  if (!f) return put();
+  const u = Math.min(1, f.t / FALL), after = f.t - FALL, a = u < 1 ? u ** 2.6 * 1.5 : 1.5 - (after < 0.45 ? Math.sin(after / 0.45 * Math.PI) * 0.09 : 0);
+  g.save(); g.beginPath(); g.rect(0, f.cut, W, H); g.clip(); put(); g.restore();
+  g.save(); g.translate(p.t.x, f.cut); g.rotate(a * f.dir); g.translate(-p.t.x, -f.cut); g.beginPath(); g.rect(p.t.x - H, f.cut - H, H * 2, H); g.clip(); put(); g.restore();
+}
+function moveThings(dt) {
+  for (const p of things) if (p.fall && p.fall.t < 9) {
+    const f = p.fall, t = p.t, was = f.t; f.t += dt;
+    if (was < FALL && f.t >= FALL) {                    // Aufschlag
+      const len = f.cut - (t.y - t.ry); if (mode === 'play') sound.crash();
+      for (let i = 0; i < 26; i++) bits.push({ k: 'leaf', x: t.x + f.dir * len * rnd(0.25, 1), y: f.cut - rnd(0, 30) * S, z: 0.8, vx: rnd(-90, 90) * S, vy: rnd(-190, -50) * S, r: rnd(0, 6), vr: rnd(-4, 4), life: rnd(1.2, 2.4), c: pick(t.c) });
+      for (let i = 0; i < 7; i++) bits.push({ k: 'smoke', x: t.x + f.dir * len * rnd(0.2, 1), y: f.cut, vx: rnd(-30, 30) * S, vy: rnd(-34, -12) * S, r: rnd(9, 15) * S, vr: rnd(12, 22), life: rnd(0.6, 1.1), c: '#d8cbb0' });
+    }
+  }
+}
+/* Stamm getroffen: Kerbe, nach drei Treffern (Maschinengewehr: acht) fällt der Baum zur Bildmitte. Keine Punkte */
+function chopTree() {
+  const pad = aim.touch ? 9 : 4, i = trees.findLastIndex(t => t.p && !t.p.fall && Math.abs(aim.x - t.x) < t.hw + pad && aim.y > t.top);
+  if (i < 0) return false;
+  const t = trees[i], d = mg() ? 0.13 : 0.34, y = Math.min(aim.y, H * 0.655), old = aim; t.cut += d;
+  aim = { ...aim, y }; mark('trunk', { i, d: Math.min(0.9, d * 1.5), side: Math.abs(aim.x - t.x) < 1 ? 1 : Math.sign(aim.x - t.x) }); aim = old;
+  feathers(aim.x, y, 9, ['#e8c48a', '#c99a5c', t.bark], 0.6); sound.chop();
+  if (t.cut >= 1) { const dir = t.x < W / 2 ? 1 : -1; t.p.fall = { t: 0, dir, cut: y }; scars.push({ k: 'fall', i, dir, x: t.x / W, y: y / H, z: 1 }); sound.timber(); sparrowsFrom(t); }
+  return true;
+}
+/* Gebäude (und Boot): nur sichtbare Schäden, keine Punkte */
+function shootHouse() {
+  const k = cv.width / W, i = things.findLastIndex(p => !p.t && aim.x >= p.x0 && aim.y >= p.y0 && aim.x < p.x0 + p.w && aim.y < p.y0 + p.h && p.c.getContext('2d').getImageData(Math.floor((aim.x - p.x0) * k), Math.floor((aim.y - p.y0) * k), 1, 1).data[3] > 60);
+  if (i < 0) return false;
+  const near = scars.filter(q => q.k === 'house' && q.i === i && Math.hypot(q.x * W - aim.x, q.y * H - aim.y) < H / 640 * 12).length;
+  mark('house', { i, deep: near >= 2 }); sound.chip();
+  feathers(aim.x, aim.y, 7, ['#d9cbb8', '#a59485', '#f3ead9'], 0.5); bits.push({ k: 'smoke', x: aim.x, y: aim.y, vx: rnd(-10, 10), vy: -18 * S, r: 5 * S, vr: 16, life: 0.6, c: '#e6dccb' });
+  return true;
+}
 /* Schuss in einen Baum: Blätter, manchmal ein Ast, und Spatzen */
-function shakeTree() {
-  const q = trees.findLast(q => ((aim.x - q.x) / (q.rx + 4)) ** 2 + ((aim.y - q.y) / (q.ry + 4)) ** 2 < 1);
+function shakeTree(tall) {
+  const q = trees.findLast(q => !q.p === !tall && !q.p?.fall && ((aim.x - q.x) / (q.rx + 4)) ** 2 + ((aim.y - q.y) / (q.ry + 4)) ** 2 < 1);
   if (!q) return false;
   mark('tree', { i: trees.indexOf(q) });
   const big = Math.min(1, q.ry / (H * 0.09));
   for (let i = 0; i < 8 + 10 * big; i++) bits.push({ k: 'leaf', x: aim.x + rnd(-0.35, 0.35) * q.rx, y: aim.y + rnd(-0.25, 0.25) * q.ry, z: 0.75, vx: rnd(-60, 60) * S, vy: rnd(-70, 20) * S, r: rnd(0, 6), vr: rnd(-4, 4), life: rnd(1.4, 2.6), c: pick(q.c) });
   if (Math.random() < 0.6) bits.push({ k: 'twig', x: aim.x, y: aim.y, z: 0.6 + 0.5 * big, vx: rnd(-40, 40) * S, vy: -40 * S, r: rnd(-0.6, 0.6), vr: rnd(-3, 3), life: 1.9, c: q.bark, l: pick(q.c) });
   sound.tree();
+  sparrowsFrom(q);
+  return true;
+}
+function sparrowsFrom(q) {
   if (birds.filter(b => b.d === TREE).length < 2) for (let n = Math.min(sparrows, 2 + Math.floor(rnd(0, 2))); n > 0; n--) {
     const dir = Math.random() < 0.5 + (0.5 - q.x / W) * 1.6 ? 1 : -1; sparrows--;
     birds.push({ kind: 'spatz', dir, d: TREE, x: q.x + rnd(-0.4, 0.4) * q.rx, y: q.y, low: q.y, high: under(H * rnd(0.2, 0.42), 'spatz', TREE, 14 * TREE.size * S), vx: dir * Math.max(W / KINDS.spatz.cross, 160 * S) * rnd(0.85, 1.15) * LEVELS[lv].speed, vy: 0, rot: 0, t: -rnd(0, 0.35), wob: rnd(0, 6), st: 'fly' });
   }
   birds.sort((a, b) => a.d.size - b.d.size);
-  return true;
 }
 function points(n, x, y) {
   score = Math.max(0, score + n);               // unter null geht es nicht
@@ -1110,7 +1181,7 @@ function impact() {
     if (b.off > time || (aim.x - x) ** 2 + (aim.y - y) ** 2 > q * q) continue;
     b.off = time + 12; points(-1, x, y); sound.oops(); feathers(x, y, 5, ['#fff', '#f3b720', '#33210f'], 0.35); return;
   }
-  if (aim.y > H * 0.68) flush(); else shakeTree();
+  if (aim.y > H * 0.68) flush(); else chopTree() || shakeTree(true) || shootHouse() || shakeTree(false);
 }
 
 function update(dt, real) {
@@ -1118,6 +1189,7 @@ function update(dt, real) {
   if (silvester) updateFireworks(dt);
   for (const b of booms) b.t += dt;
   booms = booms.filter(b => b.t < 0.7);
+  moveThings(dt);
   time += dt; reload = Math.max(0, reload - dt);
   if (shot && (shot.t += dt) > 0.16) shot = null;
   for (const c of chutes) { c.t += dt; c.y += 42 * S * dt; c.x += Math.sin(c.t * 2) * 12 * S * dt; }
@@ -1271,7 +1343,7 @@ function draw() {
   // Rascheln kurz vor dem Abflug
   const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
     for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? lit(land()).field[i % 2 ? 2 : 1] : lit(land()).grass[i % 2 ? 2 : 0]); };
-  g.drawImage(back.c, 0, 0, W, H); if (silvester) drawFireworks(); g.drawImage(forest.c, 0, 0, W, H);
+  g.drawImage(back.c, 0, 0, W, H); if (silvester) drawFireworks(); g.drawImage(forest.c, 0, 0, W, H); things.forEach(drawThing);
   drawPlane();
   if (silvester) for (const b of birds) if (b.d === SKY) halo(b);
   flock(true);
