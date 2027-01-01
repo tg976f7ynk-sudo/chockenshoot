@@ -4,10 +4,13 @@ import html from './index.html';
 // Höchste mögliche Punktzahl je Level: Vögel * 3 + Möwen * 5 + 90 Zugabe + 48 Silvester-Böllerhühner
 // (12 Hühner aus dem Gras * 3, 8 Spatzen * 3, 3 Schriftbänder * 10). Neues Level im Spiel: hier ergänzen.
 // Ab Level 9 dazu Schrotflinte: höchstens 2 Zusatzpunkte für jeden der 130 Vögel, die Punkte bringen.
-const MAX = [193, 219, 248, 283, 324, 353, 382, 411, 700];
+// Level 10 dazu: König 50, Restzeit höchstens 58, ein Punkt je Ei.
+const MAX = [193, 219, 248, 283, 324, 353, 382, 411, 700, 750];
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
+/* Zeitpunkt des letzten Spiels, ohne zu speichern, wer es war */
+const LETZTES = 'SELECT MAX(z) AS z FROM (SELECT zeit AS z FROM letztes UNION ALL SELECT MAX(stand) FROM spieler)';
 async function ranking(db, id) {
   const { results } = await db.prepare('SELECT id, name, level, punkte FROM spieler ORDER BY level DESC, punkte DESC, stand ASC LIMIT 20').all();
   const list = results.map(({ id: own, ...row }) => ({ ...row, ich: own === id }));
@@ -16,7 +19,7 @@ async function ranking(db, id) {
     const me = await db.prepare('SELECT level, punkte, stand FROM spieler WHERE id = ?').bind(id).first();
     if (me) platz = 1 + (await db.prepare('SELECT COUNT(*) AS n FROM spieler WHERE (level, punkte, -stand) > (?, ?, ?)').bind(me.level, me.punkte, -me.stand).first()).n;
   }
-  return { liste: list, platz };
+  return { liste: list, platz, letztes: (await db.prepare(LETZTES).first()).z };
 }
 
 async function api(request, env) {
@@ -39,6 +42,7 @@ async function api(request, env) {
       level = CASE WHEN (?3, ?4) > (level, punkte) THEN ?3 ELSE level END,
       punkte = CASE WHEN (?3, ?4) > (level, punkte) THEN ?4 ELSE punkte END,
       stand = CASE WHEN (?3, ?4) > (level, punkte) THEN ?5 ELSE stand END`).bind(d.id, name, level, punkte, Date.now()).run();
+  await env.DB.prepare('INSERT INTO letztes (id, zeit) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET zeit = ?1').bind(Date.now()).run();     // gemeldet wird am Ende jeder Runde
   return json(await ranking(env.DB, d.id));
 }
 
@@ -50,7 +54,8 @@ export default {
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
     if (pathname !== '/' && pathname !== '/index.html') return new Response('Nicht gefunden', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-    return new Response(request.method === 'HEAD' ? null : html, { headers: {
+    let zeit = ''; if (request.method === 'GET') try { zeit = Number((await env.DB.prepare(LETZTES).first()).z) || ''; } catch (e) { console.error(e); }      // Spiel läuft auch ohne Datenbank
+    return new Response(request.method === 'HEAD' ? null : html.replace('data-zeit=""', `data-zeit="${zeit}"`), { headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } });
   }
 };

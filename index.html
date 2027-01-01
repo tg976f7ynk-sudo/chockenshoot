@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rebhuhnjagd</title>
-<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen nah und fern auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. Neun Level mit Zeitlimit, Zielpunktzahl und immer mehr Vögeln. Ferne Vögel bringen mehr Punkte, flinke Möwen mit geklautem Eis am meisten; Schwalben kosten Punkte. Jedes Level hat eine eigene Landschaft; wer das Ziel verfehlt, sieht die Hühner feiern. Schüsse ins Gras und in Bäume scheuchen weitere Vögel auf, Insekten und Doppeldecker kosten Punkte. Mit Rangliste und Vollbild. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
+<meta name="claude:search" content="Ein einfaches Schießspiel für Finger oder Maus. Dicke und dünne Rebhühner sitzen versteckt im hohen Gras, fliegen nah und fern auf und werden mit dem Luftgewehr getroffen; dann machen sie große Augen und gackern. Zehn Level mit Zeitlimit, Zielpunktzahl und immer mehr Vögeln. Ferne Vögel bringen mehr Punkte, flinke Möwen mit geklautem Eis am meisten; Schwalben kosten Punkte. Jedes Level hat eine eigene Landschaft; wer das Ziel verfehlt, sieht die Hühner feiern. Schüsse ins Gras und in Bäume scheuchen weitere Vögel auf, Insekten und Doppeldecker kosten Punkte. Mit Rangliste und Vollbild. Gezeichnete Comic-Landschaft, ähnlich wie Moorhuhn oder Duck Hunt.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -37,23 +37,38 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 h1{margin:0;font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:400}
 p{margin:8px auto 0;max-width:30em}
 #go{pointer-events:auto;font-size:26px;min-height:64px;padding:0 40px;border-radius:32px;background:#d1451b;color:#fff;box-shadow:0 6px 0 #8e2a0c}
+/* Schlusstafel: Punkte zählen groß hoch, Sterne springen dazu */
+#result{display:flex;flex-direction:column;align-items:center;margin-top:6px}#result[hidden]{display:none}
+#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stars{display:flex;gap:6px}#stars i{width:52px;height:52px;background:#3b231433;clip-path:polygon(50% 2%,63% 35%,98% 37%,71% 59%,80% 94%,50% 75%,20% 94%,29% 59%,2% 37%,37% 35%)}#stars i:nth-child(2){width:66px;height:66px;margin-top:-6px}
+#stars[hidden]{display:none}.nacht #stars i:not(.on){background:#ffffff40}
+#stars i.on{background:linear-gradient(#ffe27a,#f5a314);animation:star .5s cubic-bezier(.3,1.8,.5,1)}@keyframes star{from{transform:scale(0) rotate(-140deg)}}
+#sum{display:flex;align-items:baseline;gap:12px;font-size:28px;color:#3b2314}#points{font-size:clamp(84px,17vw,136px);line-height:1;font-weight:400;color:#d1451b;font-variant-numeric:tabular-nums}
+#sum{text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,2px 2px #fff,-2px 2px #fff,2px -2px #fff,-2px -2px #fff,0 8px 14px #3b231455}
+body.ende:not(.nacht) #text{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
+#result.done #points{animation:cheer .6s cubic-bezier(.3,1.8,.5,1)}@keyframes cheer{40%{transform:scale(1.28) rotate(-3deg)}}
+#record{visibility:hidden;padding:6px 18px;border-radius:18px;background:#4c7216;color:#fff;font-size:22px;font-weight:400;line-height:1.2;text-shadow:none}#result.best.done #record{visibility:visible;animation:star .5s cubic-bezier(.3,1.8,.5,1)}#result:not(.best) #record{display:none}
+@media(prefers-reduced-motion:reduce){#stars i.on,#result.done #points,#result.best.done #record{animation:none}}
 #foot{display:flex;flex-direction:column;align-items:center;gap:18px}
 #guns button[hidden]{display:none}
-#guns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}#guns[hidden],#ammo[hidden],#version[hidden]{display:none}
+#guns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}#guns[hidden],#ammo[hidden],#version[hidden],#lastgame[hidden]{display:none}
 #guns button{min-height:44px;padding:0 16px;border-radius:22px;background:#fff3cf;font-size:16px}#guns button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
 #ammo{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:26px;background:#fff3cf;font-size:16px;box-shadow:0 4px 0 #3b231433}
 #rounds{font-size:28px;font-weight:400;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}#ammo.empty{background:#d1451b;color:#fff;min-height:64px;padding:0 24px;font-size:20px;animation:need .7s ease-in-out infinite alternate}@keyframes need{to{transform:scale(1.09);box-shadow:0 0 0 7px #fff3cf}}@media(prefers-reduced-motion:reduce){#ammo.empty{animation:none;box-shadow:0 0 0 5px #fff3cf}}
 #edition{display:block;width:fit-content;margin:0 auto 4px;padding:5px 14px;border-radius:16px;background:#d1451b;color:#fff;font-size:15px;font-weight:400;line-height:1.2;text-shadow:none}#edition[hidden]{display:none}
-.silvester #title,.silvester #text,.silvester #clock{color:#fff3cf;text-shadow:0 2px 6px #0b1030,0 0 2px #0b1030}
+.nacht #title,.nacht #text,.nacht #clock{color:#fff3cf;text-shadow:0 2px 6px #0b1030,0 0 2px #0b1030}
 @media(max-height:480px){#edition{position:fixed;top:22px;left:50%;margin:0;transform:translateX(-60%)}}
-#version{position:fixed;right:10px;bottom:6px;font-size:11px;line-height:1;color:#fff3cf;text-shadow:0 1px 2px #3b2314;pointer-events:none}
+#lastgame{left:10px}#version{right:10px}
+#version,#lastgame{position:fixed;bottom:6px;font-size:11px;line-height:1;color:#fff3cf;text-shadow:0 1px 2px #3b2314;pointer-events:none}
 #levels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
 #levels button{width:52px;height:52px;border-radius:16px;background:#fff3cf;font-size:22px}
 #levels button[aria-pressed=true]{background:#3b2314;color:#fff3cf}
 #levels button:disabled{background:#fff3cf88;color:#3b231499;cursor:default}
 #go:active{transform:translateY(4px);box-shadow:0 2px 0 #8e2a0c}
-@media(max-height:480px){#panel{padding-block:56px 16px}h1{font-size:32px}#go{min-height:48px;font-size:20px}#foot{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}}
+@media(max-height:480px){.ende #panel{padding-block:54px 21px}.ende h1{font-size:26px}.ende p{margin-top:0}#result{flex-direction:row;justify-content:center;gap:16px;margin-top:0}#sum{font-size:20px;gap:8px}#points{font-size:62px}#stars i{width:34px;height:34px}#stars i:nth-child(2){width:42px;height:42px}#record{font-size:17px;padding:5px 12px}}
+@media(max-height:480px){#panel{padding-block:56px 20px}h1{font-size:32px}#go{min-height:44px;font-size:17px;padding:0 16px;order:1;white-space:nowrap}#guns{order:2;flex-basis:100%}#foot{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}}
 @media(max-width:520px){header{gap:10px}#board{min-width:132px;padding:6px 10px 10px}#sound{padding:0 12px;font-size:15px}}
+@media(max-width:520px){#go{padding:0 26px;font-size:24px;white-space:nowrap}.ende h1{font-size:28px}.ende #panel{padding-block:60px 22px}.ende p{font-size:15px;margin-top:4px}.ende #foot{gap:9px}.ende #levels{gap:6px}.ende #levels button{width:46px;height:44px}#result{display:grid;grid-template-columns:auto auto;column-gap:16px;justify-content:center}#sum{grid-column:1;grid-row:1/3;flex-direction:column;align-items:center;gap:0;font-size:19px;line-height:1}#points{font-size:76px}#stars{grid-column:2;align-self:center;gap:3px}#stars i{width:34px;height:34px}#stars i:nth-child(2){width:44px;height:44px}#record{grid-column:2;font-size:15px;padding:5px 11px}}
 @media(max-width:520px){#levels{max-width:300px}#guns button{padding:0 12px;font-size:15px}}
 @media(max-height:480px){#guns{gap:4px;flex-wrap:nowrap}#guns button{padding:0 9px;font-size:13px}#levels{gap:4px;flex-wrap:nowrap}#levels button{width:38px;height:44px;font-size:18px}#whotext{font-size:13px}#board{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:12px;padding:3px 14px 6px}#board #track{grid-column:1/3;grid-row:2;margin-top:2px;height:6px}#score{font-size:28px}#ammo{min-height:44px}}
 @media(max-height:480px),(max-width:520px){p{font-size:15px;line-height:1.3}}@media(max-height:480px){p{max-width:44em}}
@@ -80,17 +95,20 @@ tbody tr.me{background:#d1451b;color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row button{min-height:48px;padding:0 20px;border-radius:24px;background:#d1451b;color:#fff}
 @media(max-height:480px){#who{flex-direction:row;align-items:center;gap:10px;padding:4px 12px}#name{width:150px}}
+@media(max-width:350px){#version,#lastgame{font-size:9px}}
+/* Kleine Handys im Hochformat: alles enger */
+@media(max-width:520px) and (min-height:481px) and (max-height:700px){#panel,.ende #panel{padding:56px 10px 20px}h1,.ende h1{font-size:24px}p,.ende p{font-size:13px;line-height:1.25;margin-top:3px}#foot,.ende #foot{gap:7px}#who{padding-block:6px}#whotext{font-size:13px}#levels,.ende #levels{gap:5px;max-width:none;width:min(300px,100%)}#levels button,.ende #levels button{width:52px;height:36px;font-size:18px;border-radius:12px}#guns{gap:5px}#guns button{min-height:36px;padding:0 11px;font-size:13px}#go{min-height:46px;font-size:20px}#points{font-size:60px}#result{margin-top:0}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Spielfeld: Wiese mit hohem Gras, aus dem Rebhühner auffliegen"></canvas>
 <header><button id="rankbtn" type="button" hidden>Rangliste</button><div id="board" hidden><div><b id="score">0</b><span>Punkte</span></div><div id="track"><div id="bar"></div></div><span id="info"></span></div><span id="clock" aria-label="Restzeit"></span><button id="full" type="button" aria-label="Vollbild" title="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="sound" type="button" aria-pressed="true" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="on" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>Ton</button></header>
 <div id="panel">
-  <div aria-live="polite"><strong id="edition" hidden>Silvester-Sonderedition</strong><h1 id="title">Rebhuhnjagd</h1><p id="text"></p></div>
-  <div id="foot"><label id="who" hidden><span id="whotext">Dein Spitzname für die Rangliste</span><input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label><div id="levels" role="group" aria-label="Level wählen"></div><div id="guns" role="group" aria-label="Waffe wählen" hidden><button type="button" data-gun="luft">Luftgewehr</button><button type="button" data-gun="mg">Maschinengewehr</button><button type="button" data-gun="flinte">Schrotflinte</button></div><button id="go" type="button">Los geht’s</button></div>
+  <div aria-live="polite"><strong id="edition" hidden>Silvester-Sonderedition</strong><h1 id="title">Rebhuhnjagd</h1><div id="result" hidden><span id="said"></span><div id="stars" aria-hidden="true"><i></i><i></i><i></i></div><div id="sum" aria-hidden="true"><b id="points">0</b><span id="unit">Punkte</span></div><strong id="record">Neuer Rekord!</strong></div><p id="text"></p></div>
+  <div id="foot"><label id="who" hidden><span id="whotext">Dein Spitzname für die Rangliste</span><input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label><div id="levels" role="group" aria-label="Level wählen"></div><div id="guns" role="group" aria-label="Waffe wählen" hidden><button type="button" data-gun="luft">Luftgewehr</button><button type="button" data-gun="mg">Maschinengewehr</button><button type="button" data-gun="flinte">Schrotflinte</button><button type="button" data-gun="gurke">Gurkenkanone</button></div><button id="go" type="button">Los geht’s</button></div>
 </div>
 <button id="ammo" type="button" hidden><b id="rounds">30</b><span id="loadtext">Nachladen</span></button>
-<small id="version" hidden></small>
+<small id="lastgame" data-zeit="" hidden></small><small id="version" hidden></small>
 <dialog id="ranks" aria-labelledby="ranktitle">
   <h2 id="ranktitle">Rangliste</h2><p id="ranktext"></p>
   <div id="list"></div>
@@ -106,7 +124,7 @@ const cv = $('c'), g = cv.getContext('2d');
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
    extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
-const VERSION = '2.2';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
+const VERSION = '3.0';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
@@ -116,7 +134,8 @@ const LEVELS = [
   { name: 'Am Meer',      birds: 60, goal: 72, extra: 7, time: 90, max: 7, far: 0.5,  speed: 1.28, sky: ['#5cb3dc', '#f3f1dc'], sun: 0.3 },
   { name: 'Burgwiese',    birds: 68, goal: 88, extra: 8, time: 90, max: 8, far: 0.52, speed: 1.32, sky: ['#7cc0b8', '#fbe3a0'], sun: 0.34 },
   { name: 'Winterabend',  birds: 76, goal: 104, extra: 9, time: 90, max: 9, far: 0.55, speed: 1.36, sky: ['#8fa6d8', '#f1dbe2'], sun: 0.4 },
-  { name: 'Nebelsee',     birds: 84, goal: 130, extra: 10, time: 90, max: 12, far: 0.4, speed: 1.3, sky: ['#9db8c6', '#f6e6cf'], sun: 0.4, dense: true }
+  { name: 'Nebelsee',     birds: 84, goal: 130, extra: 10, time: 90, max: 12, far: 0.4, speed: 1.3, sky: ['#9db8c6', '#f6e6cf'], sun: 0.4, dense: true },
+  { name: 'Der Rebhuhnkönig', birds: 56, goal: 50, extra: 6, time: 90, max: 9, far: 0.35, speed: 1.2, sky: ['#10152c', '#4b4468'], sun: 0.3, king: 58, stars: [50, 130, 180] }   // king: bei so vielen Restsekunden kommt der König
 ];
 /* Landschaft je Level: Hügel, Wald, Feld, Gras, dazu Kulisse (scene), Feldschmuck (deko) und Insekten (bugs) */
 const LANDS = [
@@ -137,7 +156,9 @@ const LANDS = [
   { hills: ['#c9d3ea', '#adbcdc'], wood: ['#5b7597', '#8ea6c2'], ridge: '#f1f5fb', field: ['#e6edf7', '#d2ddec', '#fff'], soil: '#dbe5f1',
     grass: ['#c3d2e6', '#a9bdd8', '#eef4fb', '#b9a98c'], root: '#7f97b8', bloom: ['#fff', '#d8e6f7'], scene: 'winter', deko: '', bugs: 'gluehwurm', night: true },
   { hills: ['#b9cad0', '#9fb6bb'], wood: ['#5f8379', '#7f9f90'], ridge: '#a9b583', field: ['#9dab74', '#8b9a66', '#b4be8c'], soil: '#7d8b5c',
-    grass: ['#7f9460', '#6b8152', '#97a870', '#b5ab76'], root: '#4a5f42', bloom: ['#f3e27a', '#fff', '#b79ad6'], scene: 'see', deko: 'schilf', bugs: 'libelle', open: true, fog: true }
+    grass: ['#7f9460', '#6b8152', '#97a870', '#b5ab76'], root: '#4a5f42', bloom: ['#f3e27a', '#fff', '#b79ad6'], scene: 'see', deko: 'schilf', bugs: 'libelle', open: true, fog: true },
+  { hills: ['#2f3454', '#272c48'], wood: ['#3c5a3c', '#4e6e49'], ridge: '#6d8a4a', field: ['#6f8f46', '#5c7b3c', '#86a055'], soil: '#55683c',
+    grass: ['#62883f', '#507535', '#7c9d4b', '#94a65c'], root: '#35502b', bloom: ['#c9b3e8', '#f2e6c0', '#b9485a'], scene: 'ruine', deko: '', bugs: 'gluehwurm', night: true, storm: true }
 ];
 const land = () => LANDS[lv % LANDS.length];
 /* Entfernung: size = Größe, pace = scheinbares Tempo, pts = Punkte, low = Startpunkt im Gras, hide = ab hier verdeckt */
@@ -152,6 +173,10 @@ const TALL = { dick: 114, duenn: 98, spatz: 62, schwalbe: 101, moewe: 97 };     
 /* Maschinengewehr: ab Level MG.from (0 = Level 1), clip = Patronen im Magazin, burst = Patronen je Feuerstoß */
 /* Schrotflinte: ab Level SG.from, zwei Läufe, R = Streuung, extra = Zusatzpunkte für jeden weiteren Vogel im selben Schuss */
 const SG = { from: 8, clip: 2, burst: 1, gap: 0.32, load: 1.5, holes: 9, R: 66, extra: 2 };
+/* Gurkenkanone: fliegt im Bogen und platzt im Umkreis R */
+const GK = { from: 9, clip: 3, burst: 1, gap: 0.75, load: 2.8, holes: 3, R: 92, extra: 2, air: 0.45 };
+/* Rebhuhnkönig: Kraft, Schaden je Treffer und Waffe, Punkte */
+const KING = { hp: 100, luft: 6, mg: 0.8, flinte: 5.5, gurke: 18, pts: 50, egg: 1.7 };
 const MG = { from: 5, clip: 30, burst: 5, beat: 0.065, pause: 0.14, load: 2.2, holes: 15 };
 /* Zugaben je Runde. Wer hier etwas ändert, passt MAX in worker.js an. */
 const BONUS = 12, SPARROWS = 8, PLANES = 3, HOLES = 5, HUNTERS = 3;   // Hühner aus dem Gras, Spatzen, Flieger, Treffer bis das Schriftband abfällt, Auftritte des anderen Schützen
@@ -182,7 +207,8 @@ function checkDay() {
 }
 const NIGHT = [13, 20, 64], TINT = 0.42;
 const dim = c => { const h = c.length < 6 ? [...c.slice(1, 4)].map(q => q + q) : c.slice(1, 7).match(/../g); return `rgb(${h.map((q, i) => Math.round(parseInt(q, 16) * (1 - TINT) + NIGHT[i] * TINT))})`; };
-const lit = L => silvester ? { ...L, grass: L.grass.map(dim), field: L.field.map(dim), soil: dim(L.soil) } : L;      // Farben bei Nacht
+const dark = () => silvester || !!land().storm;
+const lit = L => dark() ? { ...L, grass: L.grass.map(dim), field: L.field.map(dim), soil: dim(L.soil) } : L;      // Farben bei Nacht
 function dusk(l) { const x = l.c.getContext('2d'); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(${NIGHT},${TINT})`; x.fillRect(-99, -99, W + 999, H + 999); x.restore(); }
 let shots = 0, extra = 0, extraIn = 0, pops = [];
 let birds = [], bits = [], shot = null, reload = 0, time = 0, last = 0;
@@ -192,8 +218,9 @@ let trees = [], bonus = 0, sparrows = 0, planes = 0, planeIn = 0, plane = null, 
 let forest, things = [], scars = [], hunter = null, hunters = 0, hunterIn = 0;   // scars: Schussspuren dieser Runde in Laub und Gras
 let gulls = 0, gullIn = 0, topY = 0;                 // topY: Unterkante der Anzeigen, darüber fliegt niemand
 let gun = 'luft', ammo = MG.clip, burst = 0, burstIn = 0, held = false, loading = 0;
-try { if (localStorage.getItem('rebhuhn-waffe') === 'mg') gun = 'mg'; else if (localStorage.getItem('rebhuhn-waffe') === 'flinte') gun = 'flinte'; } catch {}
-const mg = () => gun === 'mg' && lv >= MG.from, sg = () => gun === 'flinte' && lv >= SG.from, mag = () => mg() ? MG : sg() ? SG : null;
+try { if (localStorage.getItem('rebhuhn-waffe') === 'mg') gun = 'mg'; else if (localStorage.getItem('rebhuhn-waffe') === 'flinte') gun = 'flinte'; else if (localStorage.getItem('rebhuhn-waffe') === 'gurke') gun = 'gurke'; } catch {}
+const mg = () => gun === 'mg' && lv >= MG.from, sg = () => gun === 'flinte' && lv >= SG.from, gk = () => gun === 'gurke' && lv >= GK.from, mag = () => mg() ? MG : sg() ? SG : gk() ? GK : null;
+let king = null, eggs = [], yolks = [], pickles = [], glory = false, again = false, boltIn = 4, bolt = null;      // Finale
 let herd = null, ducks = [];                          // dichter Trupp am Nebelsee, schwimmende Enten
 /* Fortschritt: open = höchstes freies Level, die Rekorde stehen beim Spieler (me.best) */
 const save = { open: 0 };
@@ -245,7 +272,7 @@ function env(at, len, vol) {
 }
 function hiss(at, len, vol, freq, type = 'bandpass') {
   const n = ac.createBufferSource(), f = ac.createBiquadFilter();
-  n.buffer = noise; f.type = type; f.frequency.value = freq;
+  n.buffer = noise; n.loop = true; f.type = type; f.frequency.value = freq;
   n.connect(f).connect(env(at, len, vol)); n.start(at, Math.random() * 0.5, len);
 }
 function clip(at, start, len, vol, rate = 1) {
@@ -303,6 +330,16 @@ const sound = {
   breech() { if (ac) { const t = ac.currentTime; hiss(t + 0.2, 0.05, 0.6, 1500); hiss(t + 0.85, 0.04, 0.35, 2100); hiss(t + 0.97, 0.04, 0.35, 2100); hiss(t + SG.load * 0.85, 0.07, 0.9, 1100); hiss(t + SG.load * 0.85 + 0.03, 0.05, 0.5, 2600); } },
   shells() { if (ac) for (let i = 0; i < 4; i++) hiss(ac.currentTime + 0.35 + i * 0.11, 0.03, 0.2 - i * 0.03, 4200 + i * 300); },
   quack() { if (ac) for (const d of [0, 0.17, 0.32]) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), t = ac.currentTime + d; o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 2; o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(220, t + 0.12); o.connect(f).connect(env(t, 0.13, 0.8)); o.start(t); o.stop(t + 0.13); } },
+  plop() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.11); o.connect(env(t, 0.16, 1)); o.start(t); o.stop(t + 0.16); hiss(t, 0.12, 0.7, 500); } },
+  splat() { if (ac) { const t = ac.currentTime; hiss(t, 0.16, 1.1, 480); hiss(t + 0.05, 0.12, 0.7, 1300); hiss(t + 0.14, 0.1, 0.3, 800); } },
+  jar() { if (ac) { const t = ac.currentTime; hiss(t + 0.5, 0.06, 0.4, 2600); for (const [d, f] of [[1.95, 1900], [2.02, 2500]]) { const o = ac.createOscillator(); o.frequency.value = f; o.connect(env(t + d, 0.16, 0.25)); o.start(t + d); o.stop(t + d + 0.16); } hiss(t + 2.3, 0.06, 0.8, 1100); } },
+  clank() { if (ac) for (const [f, v] of [[1480, 0.4], [2230, 0.3], [3170, 0.2]]) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; o.connect(env(t, 0.28, v)); o.start(t); o.stop(t + 0.28); } },
+  toss() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(760, t + 0.22); o.connect(env(t, 0.24, 0.35)); o.start(t); o.stop(t + 0.24); } },
+  fanfare() { if (ac) [[0, 392], [0.16, 392], [0.32, 523], [0.5, 659], [0.72, 784]].forEach(([d, f], i) => { for (const q of [1, 1.5]) { const o = ac.createOscillator(), l = ac.createBiquadFilter(), t = ac.currentTime + d, n = i > 3 ? 0.7 : 0.18; o.type = 'sawtooth'; o.frequency.value = f * q; l.frequency.value = 1700; o.connect(l).connect(env(t, n, 0.28)); o.start(t); o.stop(t + n); } }); },
+  thunder() { if (ac) { const t = ac.currentTime + 0.5; hiss(t, 0.35, 0.9, 260); hiss(t + 0.15, 1.3, 0.8, 120); hiss(t + 0.6, 1.4, 0.5, 90); } },
+  tick(p) { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = 440 * 2 ** (p * 1.6); o.connect(env(t, 0.05, 0.3)); o.start(t); o.stop(t + 0.05); } },
+  star(n) { if (ac) [1, 1.5, 2].forEach((q, i) => { const o = ac.createOscillator(), t = ac.currentTime + i * 0.05; o.type = 'triangle'; o.frequency.value = [659, 784, 1047][n] * q; o.connect(env(t, 0.4, 0.3)); o.start(t); o.stop(t + 0.4); }); },
+  tada(big) { if (ac) for (const [d, l, fs] of [[0, 0.14, [523, 659, 784]], [0.17, big ? 1 : 0.5, [659, 784, 1047, 1319]]]) for (const f of fs) { const o = ac.createOscillator(), t = ac.currentTime + d; o.type = 'triangle'; o.frequency.value = f; o.connect(env(t, l, 0.25)); o.start(t); o.stop(t + l); } },
   huh() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(150, t + 0.12); o.frequency.linearRampToValueAtTime(290, t + 0.32); o.connect(env(t, 0.34, 0.35)); o.start(t); o.stop(t + 0.34); } },
   thud() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime + 0.95; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); o.connect(env(t, 0.22, 0.9)); o.start(t); o.stop(t + 0.22); hiss(t, 0.18, 0.3, 900); } },
   tree() { if (ac) { for (let i = 0; i < 6; i++) hiss(ac.currentTime + i * 0.07, 0.12, 0.22 - i * 0.025, 3000 + i * 300); hiss(ac.currentTime, 0.05, 0.5, 900); } },
@@ -431,6 +468,22 @@ Object.assign(SCENES, {
     }
   }
 });
+SCENES.ruine = x => {
+  scaled(W * 0.36, H * 0.672, -190, -232, 190, 12, x => {
+    const wall = '#8b8798', side = '#726e82', hole = '#2a2740', brick = (a, b) => { x.fillStyle = side; x.fillRect(a, b, 17, 7); };
+    poly(x, wall, -176, 8, -176, -196, -160, -196, -160, -182, -146, -182, -146, -200, -128, -200, -128, -176, -112, -186, -104, -160, -104, 8);      // linker Turm, oben weggebrochen
+    poly(x, side, -122, 8, -122, -178, -112, -186, -104, -160, -104, 8);
+    poly(x, wall, -104, 8, -104, -92, -84, -96, -70, -78, -52, -82, -40, -60, -16, -66, 4, -52, 24, -70, 50, -74, 62, -98, 84, -104, 84, 8);            // Mauer mit Lücken
+    poly(x, wall, 84, 8, 84, -226, 100, -226, 100, -210, 116, -210, 116, -226, 134, -226, 134, -210, 148, -210, 152, -186, 168, -176, 168, 8); poly(x, side, 148, 8, 148, -210, 152, -186, 168, -176, 168, 8);
+    x.fillStyle = hole; x.beginPath(); x.moveTo(-26, 10); x.lineTo(-26, -22); x.quadraticCurveTo(-4, -50, 18, -22); x.lineTo(18, 10); x.fill();
+    for (const [a, b] of [[-146, -140], [-146, -80], [118, -160], [118, -96]]) { x.beginPath(); x.moveTo(a - 8, b + 26); x.lineTo(a - 8, b + 6); x.quadraticCurveTo(a, b - 8, a + 8, b + 6); x.lineTo(a + 8, b + 26); x.fill(); }
+    x.fillStyle = '#ffcf6a'; x.beginPath(); x.moveTo(110, -70); x.lineTo(110, -90); x.quadraticCurveTo(118, -104, 126, -90); x.lineTo(126, -70); x.fill();
+    for (const [a, b] of [[-170, -168], [-140, -112], [-168, -60], [-136, -30], [-92, -60], [-74, -28], [36, -50], [56, -24], [92, -196], [126, -182], [92, -126], [128, -52], [94, -30], [-96, -14]]) brick(a, b);
+    x.strokeStyle = '#5c4a3a'; x.lineWidth = 4; x.beginPath(); x.moveTo(108, -224); x.lineTo(108, -232); x.stroke();
+    x.fillStyle = '#4f7a46'; for (const [a, b, q] of [[-170, -4, 13], [-158, -18, 9], [78, -2, 12], [162, -10, 11], [160, -30, 8], [-100, 2, 9]]) { x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); }
+  });
+  tree(x, W * 0.9, H * 0.69, H * 0.34, '#4b3b30', '#3f5f40', '#4f7350', '#668a61');
+};
 SCENES.see = x => {
   scaled(W * 0.2, H * 0.675, -96, -112, 150, 14, x => {                       // Bootshaus mit Steg
     x.fillStyle = '#4f4038'; for (const a of [-76, -40, 2, 36, 74, 108, 138]) x.fillRect(a, -18, 5, 30);
@@ -443,6 +496,7 @@ SCENES.see = x => {
 };
 /* Was hinter den Bäumen liegt und beim Schießen heil bleibt */
 const BACKDROP = {
+  ruine(x) { for (const [u, v, q] of [[0.05, 0.1, 1.2], [0.26, 0.05, 1.5], [0.5, 0.09, 1.3], [0.72, 0.04, 1.4], [0.96, 0.1, 1.3]]) for (const [dx, dy, a] of [[-70, 8, 60], [0, -6, 84], [74, 10, 58], [34, 22, 66]]) { x.fillStyle = dy > 9 ? '#20243f' : '#2b3052'; x.beginPath(); x.ellipse(W * u + dx * q * S, H * v + dy * S, a * q * S, 30 * q * S, 0, 0, 7); x.fill(); } },
   see(x) {
     const q = x.createLinearGradient(0, H * 0.58, 0, H * 0.7); q.addColorStop(0, '#dbe3dd'); q.addColorStop(1, '#86a7b0'); x.fillStyle = q; x.fillRect(0, H * 0.585, W, H * 0.12);
     x.fillStyle = '#ffffff66'; for (let i = 0; i < 30; i++) x.fillRect(rnd(0, W), H * rnd(0.595, 0.66), rnd(18, 70) * S, 1.6 * S);
@@ -511,7 +565,7 @@ function resize() {
     if (night) for (let i = 0; i < 70; i++) { x.fillStyle = '#fff' + pick(['5', '9', 'd']); x.beginPath(); x.arc(rnd(0, W), rnd(0, H * 0.45), rnd(0.8, 2) * S, 0, 7); x.fill(); }
     x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(W * 0.78, H * LEVELS[lv].sun, 46 * S, 0, 7); x.fill();
     if (night) { x.fillStyle = '#d9cfd6'; for (const [a, b, q] of [[-14, -8, 9], [12, 10, 12], [-6, 20, 6], [16, -16, 5]]) { x.beginPath(); x.arc(W * 0.78 + a * S, H * LEVELS[lv].sun + b * S, q * S, 0, 7); x.fill(); } }   // Mond
-    x.fillStyle = silvester ? '#ffffff22' : '#ffffff99';
+    x.fillStyle = dark() ? '#ffffff22' : '#ffffff99';
     for (const [cx, cy, r] of [[0.16, 0.2, 26], [0.9, 0.17, 24]])
       for (const [dx, q] of [[-1.5, 0.7], [-0.5, 1.1], [0.7, 0.9], [1.7, 0.6]]) { x.beginPath(); x.ellipse(W * cx + dx * r * S, H * cy, r * q * 1.4 * S, r * q * 0.62 * S, 0, 0, 7); x.fill(); }
     ridge(x, H * 0.56, H * 0.035, 7, silvester ? dim(A.hills[0]) : A.hills[0]);
@@ -538,7 +592,8 @@ function resize() {
   front = grass(A.grass, A.root, H * 0.27, false, A.bloom);
   bugs = Array.from({ length: Math.round(Math.max(6, Math.min(12, W / 110))) }, (_, i) => ({ x: rnd(0, W), y: H * rnd(0.6, 0.86), a: rnd(0, 6), b: rnd(0, 6), v: rnd(0.7, 1.3) * (i % 2 ? 1 : -1) }));
   makeMist(); makeDucks();
-  if (silvester) [forest, field, front, ...things].forEach(dusk);
+  document.body.classList.toggle('nacht', dark());
+  if (dark()) [forest, field, front, ...things].forEach(dusk);
   for (const q of scars) scar(q);
   if (ow) for (const b of birds) { const k = W / ow, q = H / oh; b.x *= k; b.vx *= k; b.y *= q; b.low *= q; b.high *= q; }
   if (ow && plane) { plane.x *= W / ow; plane.vx *= W / ow; plane.y *= H / oh; if (plane.band) { plane.band.x *= W / ow; plane.band.y *= H / oh; } }
@@ -547,6 +602,16 @@ function resize() {
 }
 
 /* ---------- Rebhuhn ---------- */
+function drawCrown(q) {
+  g.save(); g.scale(q, q); poly(g, '#f2b92f', -19, 2, -23, -25, -11, -13, 0, -32, 11, -13, 23, -25, 19, 2); g.fillStyle = '#c98a1a'; g.fillRect(-19, -3, 38, 7);
+  for (const [a, b, c] of [[-23, -26, '#d1351b'], [0, -33, '#3a7fd0'], [23, -26, '#d1351b'], [0, 0, '#d1351b'], [-11, 0, '#3a9a55'], [11, 0, '#3a9a55']]) { g.fillStyle = c; g.beginPath(); g.arc(a, b, 3.6, 0, 7); g.fill(); } g.restore();
+}
+function drawHelm() {                                   // Ritterhelm um den Kopf bei 0,0
+  g.fillStyle = '#c8321f'; g.beginPath(); g.moveTo(-4, -22); g.bezierCurveTo(-14, -46, -40, -40, -40, -18); g.bezierCurveTo(-30, -28, -18, -24, -8, -18); g.fill();
+  g.fillStyle = '#aab4ba'; g.beginPath(); g.moveTo(-25, 14); g.lineTo(-25, -2); g.bezierCurveTo(-24, -32, 22, -32, 24, -4); g.lineTo(18, 14); g.fill();
+  g.fillStyle = '#dbe2e6'; g.beginPath(); g.ellipse(-8, -14, 9, 6, -0.5, 0, 7); g.fill(); g.fillStyle = '#26292d'; g.beginPath(); g.roundRect(0, -8, 23, 6, 3); g.fill();
+  g.fillStyle = '#26292d'; for (const a of [4, 11]) for (const b of [3, 8]) g.fillRect(a, b, 3, 2.5); g.fillStyle = '#7f8a91'; g.fillRect(-25, 11, 44, 4);
+}
 function drawBird(kind, x, y, scale, dir, o = {}) {
   const k = KINDS[kind], { rx, ry, hx, hy, hr } = k, t = o.t || 0, hit = o.hit;
   const flap = hit ? Math.sin(t * 40) * 0.5 : Math.sin(t * k.flap);
@@ -562,6 +627,10 @@ function drawBird(kind, x, y, scale, dir, o = {}) {
     g.restore();
   };
   g.save(); g.translate(x, y); g.scale(dir * scale, scale); g.rotate(o.rot || 0);
+  if (o.cape) {
+    const w = hit ? Math.sin(t * 20) * 8 : Math.sin(t * 7) * 7; g.fillStyle = '#8f1f2c'; g.beginPath(); g.moveTo(hx - 14, hy + 16); g.bezierCurveTo(-20, -ry - 26, -rx - 30, -ry + w, -rx - 62, 26 + w); g.lineTo(-rx - 40, 30 + w * 0.6); g.lineTo(-rx - 26, 48 + w); g.lineTo(-rx - 4, 34 + w * 0.5); g.lineTo(0, 20); g.fill();
+    g.strokeStyle = '#f6efe0'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(-rx - 62, 26 + w); g.lineTo(-rx - 40, 30 + w * 0.6); g.lineTo(-rx - 26, 48 + w); g.lineTo(-rx - 4, 34 + w * 0.5); g.stroke();
+  }
   // Schwanz und Beine
   for (let i = -1; i < 3; i++) { g.save(); g.translate(-rx * 0.8, -4); g.rotate(i * 0.22 - 0.1); el(-20, 0, 24, 7, i % 2 ? '#b4532a' : '#8f3d1c'); g.restore(); }
   g.strokeStyle = '#c98a3c'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath();
@@ -600,6 +669,9 @@ function drawBird(kind, x, y, scale, dir, o = {}) {
     }
   } else { el(hx + hr * 0.3, hy - hr * 0.15, 5.5, 5.5, '#fff'); el(hx + hr * 0.42, hy - hr * 0.13, 3.4, 3.4, '#1c100a'); }
   wing(0, -ry * 0.3, '#94683d', '#b98a55', -0.05);
+  if (o.cape) { el(hx - 10, hy + 19, 17, 8, '#f6efe0', 0.5); el(hx - 2, hy + 23, 4.5, 4.5, '#e9b52f'); }
+  if (o.crown) { g.save(); g.translate(hx - hr * 0.1, hy - hr * (hit ? 1.5 : 0.72)); g.rotate(-0.14 + (hit ? Math.sin(t * 30) * 0.12 : 0)); drawCrown(hr / 21); g.restore(); }
+  if (o.helm) { g.save(); g.translate(hx, hy); g.scale(hr / 21, hr / 21); drawHelm(); g.restore(); }
   if (o.hat) {                                  // Partyhut
     g.save(); g.translate(hx - hr * 0.15, hy - hr * 0.72); g.rotate(-0.16); const w = hr * 0.78, h = hr * 2.1;
     g.fillStyle = o.hat[0]; g.beginPath(); g.moveTo(-w, 0); g.lineTo(0, -h); g.lineTo(w, 0); g.quadraticCurveTo(0, w * 0.45, -w, 0); g.fill();
@@ -818,7 +890,12 @@ function keep() {                               // zuletzt benutzter Name steht 
 async function call(body) {
   const a = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: me.id, ...body }) }), d = await a.json();
   if (!a.ok) throw new Error(d.fehler);
-  ranks = d; showRanks(); return d;
+  ranks = d; showRanks(); showLast(d.letztes); return d;
+}
+/* Unten links: wann zuletzt jemand gespielt hat, ohne Namen; der Server schreibt den Zeitpunkt in die Seite */
+function showLast(t) {
+  if (!(+t > 0)) return; const d = new Date(+t), f = o => d.toLocaleString('de-DE', o);
+  $('lastgame').textContent = `Letztes Spiel: ${f({ weekday: 'long' })}, ${f({ day: '2-digit', month: '2-digit', year: 'numeric' })}, ${f({ hour: '2-digit', minute: '2-digit' })} Uhr`; $('lastgame').hidden = mode === 'play';
 }
 const report = () => call({ name: me.name, best: Array.from(me.best, n => n || 0) });
 function showRanks() {
@@ -858,7 +935,7 @@ function spawn(at, extraHen) {
   const d = Math.random() < L.far ? FAR : Math.random() < 0.5 ? MID : NEAR;
   const kind = Math.random() < 0.5 ? 'dick' : 'duenn';
   if (extraHen) bonus--; else launched++;
-  birds.push({ kind, dir, d, plan: !extraHen, x: Math.max(30, Math.min(right(), at !== undefined ? at : dir > 0 ? off : W - off)), y: H * d.low, low: H * d.low, high: under(H * (d.far ? rnd(0.24, 0.52) : rnd(0.16, 0.45)), kind, d, 14 * d.size * S),
+  birds.push({ kind, dir, d, plan: !extraHen, x: Math.max(30, Math.min(right(), at !== undefined ? at : dir > 0 ? off : W - off)), helm: !!L.king && Math.random() < 0.6, y: H * d.low, low: H * d.low, high: under(H * (d.far ? rnd(0.24, 0.52) : rnd(0.16, 0.45)), kind, d, 14 * d.size * S),
     vx: dir * Math.max(W / KINDS[kind].cross, 165 * S) * d.pace * L.speed, vy: 0, rot: 0, t: 0, wob: rnd(0, 6), st: 'sit' });
   birds.sort((a, b) => a.d.size - b.d.size);
   // Vögel fliegen in Trupps auf, die Pausen dazwischen verteilen alle auf die Zeit
@@ -980,8 +1057,8 @@ function drawCrackers() {
   }
   for (const b of booms) {
     const p = b.t / 0.7, z = S * (0.5 + 0.5 * Math.min(1, b.t * 9)); g.save(); g.translate(b.x, b.y - 14 * S); g.scale(z, z); g.globalAlpha = Math.min(1, (1 - p) * 2);
-    if (b.t < 0.28) for (const [R, c] of [[78, '#f0862a'], [54, '#ffd75a'], [28, '#fff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i * 0.314, d = i % 2 ? R * 0.6 : R; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); }
-    g.font = '34px "Titan One","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#fff'; g.fillStyle = '#d1451b'; g.rotate(-0.12); g.strokeText('BUMM!', 0, -78 - p * 22); g.fillText('BUMM!', 0, -78 - p * 22); g.restore();
+    if (b.t < 0.28) for (const [R, c] of b.green ? [[104, '#6f9a35'], [74, '#a9c95c'], [36, '#eef6cf']] : [[78, '#f0862a'], [54, '#ffd75a'], [28, '#fff']]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 20; i++) { const a = i * 0.314, d = i % 2 ? R * 0.6 : R; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); }
+    g.font = '34px "Titan One","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#fff'; g.fillStyle = b.green ? '#4c7216' : '#d1451b'; g.rotate(-0.12); const say = b.green ? 'PLATSCH!' : 'BUMM!'; g.strokeText(say, 0, -78 - p * 22); g.fillText(say, 0, -78 - p * 22); g.restore();
   }
 }
 
@@ -1132,27 +1209,49 @@ function begin(restore) {
   checkDay(); cracker = null; booms = []; bangIn = rnd(2.5, 5);
   if (scars.length) { scars = []; resize(); }                 // neue Runde, heile Landschaft
   hunter = null; hunterIn = rnd(6, 14);
+  king = null; eggs = []; yolks = []; pickles = []; peace();
   quiet(); herd = null; plane = null; chutes = []; idle = 0; planeIn = rnd(9, 18); burst = loading = 0; held = false; gullIn = left / (gulls + 1.5) * rnd(0.35, 0.8); for (const b of bugs) b.off = 0;
   gap = 0.8; troop = 1; extraIn = left / (extra + 1.5) * rnd(0.6, 1); pops = []; birds = []; bits = []; shot = null;
   mode = 'play'; $('panel').hidden = true; cv.classList.add('play'); $('go').blur(); hud(); measure(); ammo = Math.min(ammo, (mag() || MG).clip); showAmmo();
 }
 /* Rekorde aus früheren Fassungen: Wer das letzte Level schon geschafft hat, darf in die neuen */
 function unlock() { while (save.open < LEVELS.length - 1 && players.concat(me).some(q => (q.best[save.open] || 0) >= LEVELS[save.open].goal)) save.open++; }
-function start() { if (!takeName()) return; audio(); stopBand(); begin(); }
+function peace() { glory = false; if (!silvester) { rockets = []; bursts = []; } }
+function start() { if (!takeName()) return; audio(); stopBand(); if (again) { again = false; choose(0); } begin(); }
+/* Schlusstafel: Punkte hochzählen, je Schwelle ein Stern, dazu Konfetti */
+let tally = null;
+function celebrate(record) {
+  const L = LEVELS[lv], marks = won ? L.stars || [1, 1.25, 1.5].map(q => Math.ceil(L.goal * q)) : [], stars = marks.filter(n => score >= n).length;
+  tally = { t: -0.25, n: 0, tick: 0, time: calm.matches ? 0.01 : 0.7 + Math.min(1.3, score / 70), score, marks, lit: 0, rain: won && !calm.matches ? 4.5 : 0, record: record && score > 0 };
+  $('result').className = tally.record ? 'best' : ''; for (const i of $('stars').children) i.className = ''; $('stars').hidden = !won;
+  $('points').textContent = 0; $('unit').textContent = score === 1 ? 'Punkt' : 'Punkte';
+  $('said').textContent = `${score} ${score === 1 ? 'Punkt' : 'Punkte'}${won ? `, ${stars} von 3 Sternen` : ''}${tally.record ? ', neuer Rekord!' : ''}`;
+}
+function cheer(x, y, n) { if (!calm.matches) for (let i = 0; i < n; i++) bits.push({ k: 'leaf', x, y, z: rnd(0.9, 1.5), vx: rnd(-420, 420) * S, vy: rnd(-520, -80) * S, r: rnd(0, 6), vr: rnd(-9, 9), life: rnd(1.4, 2.6), c: pick(['#d1351b', '#f5b81f', '#3a7fd0', '#4c9a3a', '#fff', '#b04fc0']) }); }
+function moveTally(dt) {
+  const q = tally; if (!q) return; q.t += dt; q.tick -= dt;
+  if (q.rain > 0 && q.t > 0) { q.rain -= dt; if (Math.random() < dt * 34) bits.push({ k: 'leaf', x: rnd(0, W), y: -10, z: rnd(0.9, 1.5), vx: rnd(-40, 40), vy: rnd(60, 160) * S, r: rnd(0, 6), vr: rnd(-7, 7), life: rnd(3, 4.5), c: pick(['#d1351b', '#f5b81f', '#3a7fd0', '#4c9a3a', '#fff', '#b04fc0']) }); }
+  if (q.done || q.t < 0) return;
+  const p = Math.min(1, q.t / q.time), n = Math.round(q.score * (1 - (1 - p) ** 2));
+  if (n !== q.n) { q.n = n; $('points').textContent = n; if (q.tick <= 0) { q.tick = 0.055; sound.tick(p); } }
+  while (q.lit < q.marks.length && n >= q.marks[q.lit]) { const e = $('stars').children[q.lit]; e.className = 'on'; const b = e.getBoundingClientRect(); cheer(b.left + b.width / 2, b.top + b.height / 2, 16); sound.star(q.lit++); }
+  if (p === 1) { q.done = true; $('points').textContent = q.score; $('result').classList.add('done'); if (q.score > 0) { const b = $('points').getBoundingClientRect(); cheer(b.left + b.width / 2, b.top + b.height / 2, won ? 60 : 22); sound.tada(q.record); } }
+}
 function finish() {
   const L = LEVELS[lv], record = score > (me.best[lv] || 0), end = lv === LEVELS.length - 1;
   quiet(); plane = null; chutes = []; hunter = null; cracker = null;
-  won = score >= L.goal; fresh = !won || end; mode = 'end'; pops = []; birds = []; shot = null; cv.classList.remove('play');
+  won = L.king ? king?.st === 'down' : score >= L.goal; eggs = []; yolks = []; pickles = []; fresh = !won || end; mode = 'end'; pops = []; birds = []; shot = null; cv.classList.remove('play');
   if (record) me.best[lv] = score;
-  if (won) { save.open = Math.max(save.open, Math.min(lv + 1, LEVELS.length - 1)); sound.win(); }
+  if (won) { save.open = Math.max(save.open, Math.min(lv + 1, LEVELS.length - 1)); }
   keep();
   $('panel').hidden = false;
-  $('title').textContent = won ? (end ? 'Alle Level geschafft!' : `Level ${lv + 1} geschafft!`) : 'Die Hühner feiern!';
-  $('text').textContent = `${score} ${score === 1 ? 'Punkt' : 'Punkte'} mit ${shots} ${shots === 1 ? 'Treffer' : 'Treffern'}. ` + (won ? (record ? 'Neuer Rekord!' : `Rekord: ${me.best[lv]}.`) : `Sie sind dir entwischt: Du brauchst ${L.goal} Punkte.`) + (won && lv + 1 === MG.from ? ' Ab jetzt kannst du auch das Maschinengewehr wählen.' : won && lv + 1 === SG.from ? ' Ab jetzt kannst du auch die Schrotflinte wählen.' : '');
+  $('title').textContent = won ? (end ? 'Der König ist besiegt!' : `Level ${lv + 1} geschafft!`) : 'Die Hühner feiern!';
+  celebrate(record);
+  $('text').textContent = `${shots} Treffer. ` + (won ? (record ? 'So gut warst du hier noch nie!' : `Dein Rekord: ${me.best[lv]}.`) : L.king ? 'Der Rebhuhnkönig sitzt noch auf seinem Thron.' : `Sie sind dir entwischt: ${L.goal - score === 1 ? 'Nur noch 1 Punkt hat' : `Noch ${L.goal - score} Punkte haben`} gefehlt.`) + (won && end ? ' Du hast alle Level geschafft!' : '') + (won && lv + 1 === MG.from ? ' Ab jetzt kannst du auch das Maschinengewehr wählen.' : won && lv + 1 === SG.from ? ' Ab jetzt kannst du auch die Schrotflinte wählen.' : won && lv + 1 === GK.from ? ' Ab jetzt kannst du auch die Gurkenkanone wählen.' : '');
   const said = $('text').textContent;
-  if (online && me.name && score) report().then(d => { if (mode === 'end' && d.platz && $('text').textContent === said) $('text').textContent += ` Platz ${d.platz} in der Rangliste.`; }).catch(() => {});
+  if (online && me.name) report().then(d => { if (score && mode === 'end' && d.platz && $('text').textContent === said) $('text').textContent += ` Platz ${d.platz} in der Rangliste.`; }).catch(() => {});
   if (!won) startBand();
-  if (won && end) { choose(0); $('go').textContent = 'Wieder ab Level 1'; }
+  if (won && end) { choose(lv); again = true; $('go').textContent = 'Wieder ab Level 1'; }
   else if (won) { choose(lv + 1); $('go').textContent = `Weiter zu Level ${lv + 1}`; } else { choose(lv); $('go').textContent = 'Nochmal'; }
 }
 function choose(i) {
@@ -1163,24 +1262,26 @@ function choose(i) {
 function intro() {
   const L = LEVELS[lv];
   $('title').textContent = lv ? `Level ${lv + 1}: ${L.name}` : 'Rebhuhnjagd';
-  if (lv === SG.from) $('text').textContent = `Neu: Die Schrotflinte trifft mehrere Vögel auf einmal, jeder weitere bringt ${SG.extra} Punkte extra. Sie streut aber auch auf Schwalben (−10), ${BUGNAMES[land().bugs]} (−1) und den anderen Schützen (−20). Ziel: ${L.goal} Punkte in ${L.time} Sekunden.`;
+  if (L.king) $('text').textContent = 'Finale! Ritterhühner verlieren beim ersten Treffer nur den Helm. Dann kommt der König: Besiege ihn, bevor die Zeit um ist, und schieß seine Eier ab, ehe sie auf dem Bildschirm landen. Neu: die Gurkenkanone, gegen den König dreimal so stark wie das Luftgewehr.';
+  else if (lv === SG.from) $('text').textContent = `Neu: Die Schrotflinte trifft mehrere Vögel auf einmal, jeder weitere bringt ${SG.extra} Punkte extra. Sie streut aber auch auf Schwalben (−10), ${BUGNAMES[land().bugs]} (−1) und den anderen Schützen (−20). Ziel: ${L.goal} Punkte in ${L.time} Sekunden.`;
   else $('text').textContent = `Triff die Rebhühner: nah 1 Punkt, weiter weg 2 oder 3, Spatzen 3, Möwen mit Eis 5. Schüsse in Gras und Bäume scheuchen Vögel auf${silvester ? ', Böller auch' : ''}. Abzug: ${BUGNAMES[land().bugs]} 1, Schwalben und Doppeldecker 10, der andere Schütze 20. Schriftband abschießen: 10 Punkte dazu. Ziel: ${L.goal} Punkte in ${L.time} Sekunden.` + (me.best[lv] ? ` Rekord: ${me.best[lv]}.` : '');
   $('go').textContent = 'Los geht’s';
 }
-function measure() { topY = Math.max(...['board', 'clock', 'sound', 'full'].map(i => $(i).getBoundingClientRect().bottom)); }
+function measure() { topY = Math.max(...['board', 'clock', 'sound', 'full'].map(i => $(i).getBoundingClientRect().bottom)) + (LEVELS[lv].king ? 38 : 0); }      // im Finale Platz für den Kraftbalken
 function showAmmo() {
   $('ammo').hidden = !(mode === 'play' && mag()); $('rounds').textContent = ammo;
   $('ammo').classList.toggle('empty', ammo < (mag() || MG).burst && !loading); $('loadtext').textContent = loading ? 'Lädt …' : 'Nachladen';
 }
 function hud() {
   const play = mode === 'play', s = Math.ceil(left);
-  const goal = LEVELS[lv].goal;
-  $('version').hidden = mode !== 'start'; $('guns').hidden = play || lv < MG.from; showAmmo();
-  for (const b of $('guns').children) { b.hidden = b.dataset.gun === 'flinte' && lv < SG.from; b.setAttribute('aria-pressed', b.dataset.gun === (mg() ? 'mg' : sg() ? 'flinte' : 'luft')); }
+  const goal = LEVELS[lv].goal, boss = LEVELS[lv].king, done = boss ? king?.st === 'down' : score >= goal;
+  $('version').hidden = mode !== 'start'; $('lastgame').hidden = play || !$('lastgame').textContent; $('guns').hidden = play || lv < MG.from; showAmmo();
+  for (const b of $('guns').children) { b.hidden = lv < ({ flinte: SG.from, gurke: GK.from }[b.dataset.gun] || 0); b.setAttribute('aria-pressed', b.dataset.gun === (mg() ? 'mg' : sg() ? 'flinte' : gk() ? 'gurke' : 'luft')); }
+  $('result').hidden = mode !== 'end'; document.body.classList.toggle('ende', mode === 'end');
   $('board').hidden = !play; askName(); $('score').textContent = score;
-  $('bar').style.width = Math.min(100, score / goal * 100) + '%';
-  $('board').classList.toggle('done', score >= goal);
-  $('info').textContent = `Level ${lv + 1}: ` + (score >= goal ? 'geschafft!' : `Ziel ${goal}`);
+  $('bar').style.width = (boss ? king ? 100 - king.hp / KING.hp * 100 : 0 : Math.min(100, score / goal * 100)) + '%';
+  $('board').classList.toggle('done', done);
+  $('info').textContent = `Level ${lv + 1}: ` + (done ? 'geschafft!' : boss ? 'Finale' : `Ziel ${goal}`);
   $('clock').textContent = play ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
   $('clock').classList.toggle('low', play && s <= 10);
 }
@@ -1195,9 +1296,10 @@ function fire(e) {
   aim = { x: e.clientX, y: e.clientY, seen: true, touch: e.pointerType !== 'mouse' };
   if (mode !== 'play') return;
   if (mg()) { if (e.button === 2) return refill(); if (e.button > 0) return; audio(); held = true; return pull(); }
-  if (sg() && e.button === 2) return refill();
+  if ((sg() || gk()) && e.button === 2) return refill();
   if (e.button > 0 || reload > 0) return;
   if (sg()) return blast();
+  if (gk()) return lob();
   audio(); reload = RELOAD; sound.shot(); impact();
 }
 /* Maschinengewehr: Tippen löst einen Feuerstoß aus, Festhalten einen nach dem anderen */
@@ -1208,7 +1310,7 @@ function pull() {
 }
 function refill() {
   if (mode !== 'play' || !mag() || loading || burst || ammo === mag().clip) return;
-  audio(); loading = mag().load; held = false; if (sg()) { ejected = false; sound.breech(); } else sound.load(); showAmmo();
+  audio(); loading = mag().load; held = false; if (sg()) { ejected = false; sound.breech(); } else if (gk()) sound.jar(); else sound.load(); showAmmo();
 }
 function rattle(dt) {
   if (burst) {
@@ -1222,13 +1324,17 @@ function rattle(dt) {
 }
 function scenery() { if (aim.y > H * 0.68) flush(); else shootDuck() || chopTree() || shakeTree(true) || shootHouse() || shakeTree(false); }
 function hitBug(b, x, y) { b.off = time + 12; points(-1, x, y); sound.oops(); feathers(x, y, 5, ['#fff', '#f3b720', '#33210f'], 0.35); }
-function hitBird(b) {
+function hitBird(b, hard) {
+  if (b.helm) {                                         // der erste Treffer schlägt nur den Helm weg
+    b.helm = false; sound.clank(); bits.push({ k: 'helm', x: b.x + b.dir * 50 * b.d.size * S, y: b.y - 40 * b.d.size * S, z: b.d.size, vx: b.vx * 0.3 + rnd(-60, 60) * S, vy: -260 * S, r: 0, vr: b.dir * 8, life: 1.6, c: '#aab4ba' });
+    if (!hard) { pops.push({ x: b.x, y: b.y - 40 * S, n: 1, t: 0.45, say: 'Klonk!' }); return false; }
+  }
   b.st = 'hit'; b.t = 0; b.say = b.d === GULL ? 'Mein Eis!' : !isHen(b) ? 'Piiiep!' : pick(['Gack!', 'Buk-buk-gaaack!', 'Gaaack!', 'Buk-gaaack!']);
   if (b.d.pts > 0) shots++; points(b.d.pts, b.x, b.y);
   if (b.d === SKY) sound.oops();
   if (b.d === GULL) bits.push({ k: 'ice', x: b.x + b.dir * 74 * b.d.size * S, y: b.y, z: b.d.size * 1.15, vx: b.vx * 0.25, vy: -110 * S, r: 0, vr: b.dir * 2.5, life: 2, c: '' });
   feathers(b.x, b.y, 14, b.d === SKY ? ['#24407f', '#35589f', '#fbf3df'] : b.d === GULL ? ['#fff', '#c3ced7', '#dfe6ea'] : b.d === TREE ? ['#8a5a34', '#a87546', '#eadcc0'] : ['#b4532a', '#a8a196', '#e6dcc6', '#8a6238'], b.d.size);
-  sound.cackle(b);
+  sound.cackle(b); return true;
 }
 /* Schrotflinte: trifft alles im Streukreis, je weiter weg ein Vogel ist, desto genauer muss man zielen */
 let ejected = true;
@@ -1236,16 +1342,24 @@ function blast() {
   if (loading) return;
   if (ammo < 1) return refill();
   audio(); ammo--; reload = ammo ? SG.gap : 0.45; showAmmo(); sound.shotgun();
-  const m = muzzle(), c = aim, R = SG.R * S, pad = c.touch ? 12 : 0; let good = 0, hits = 0;
+  const m = muzzle(), c = aim, R = SG.R * S, pad = c.touch ? 12 : 0;
   const ring = (n, k) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + rnd(-0.3, 0.3); return { x: c.x + Math.cos(a) * R * k, y: c.y + Math.sin(a) * R * k }; });
   shot = { x: m.x, y: m.y, tx: c.x, ty: c.y, t: 0, more: ring(6, 0.8) };
   for (let i = 0; i < 6; i++) bits.push({ k: 'smoke', x: m.x + rnd(-8, 8) * S, y: m.y, vx: rnd(-26, 26) * S, vy: rnd(-70, -20) * S, r: rnd(6, 11) * S, vr: rnd(14, 24), life: rnd(0.5, 0.9), c: '#e8e8e4' });
+  area(c, R, pad);
+}
+/* Alles im Umkreis R um c; hard = auch durch den Helm */
+function area(c, R, pad, hard) {
+  let good = 0, hits = 0;
+  const ring = (n, k) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + rnd(-0.3, 0.3); return { x: c.x + Math.cos(a) * R * k, y: c.y + Math.sin(a) * R * k }; });
+  for (const e of [...eggs]) { const q = eggAt(e); if (Math.hypot(c.x - q.x, c.y - q.y) < q.r + R * 0.7) { crack(e); hits++; } }
   for (const b of [...birds]) {
     if (b.st !== 'fly' || b.y > H * b.d.hide) continue;
     const k = KINDS[b.kind], z = b.d.size * S, q = R * (b.d.far ? 0.35 : b.d === NEAR ? 0.85 : 0.65) + pad;
     if (((c.x - b.x) / (k.rx * z + q)) ** 2 + ((c.y - b.y) / (k.ry * z + q)) ** 2 > 1) continue;
-    hits++; if (b.d.pts > 0) good++; hitBird(b);
+    hits++; if (hitBird(b, hard) && b.d.pts > 0) good++;
   }
+  if (onKing(c, R * 0.6 + pad)) { hitKing(hard ? KING.gurke : KING.flinte, c.x, c.y); hits++; }
   for (const b of bugs) { const [x, y] = bugAt(b); if (b.off <= time && Math.hypot(c.x - x, c.y - y) < R * 0.6) { hitBug(b, x, y); hits++; } }
   for (const q of [c, ...ring(6, 0.5)]) { aim = { ...c, ...q }; if (shootHunter() || shootPlane()) hits++; }
   aim = c;
@@ -1261,8 +1375,102 @@ function eject() {
   ejected = true; sound.shells();
   for (const d of [-1, 1]) bits.push({ k: 'shell', x: W / 2 + 20 * S, y: H - 110 * S, z: 1, vx: (rnd(60, 130) + d * 40) * S, vy: rnd(-420, -330) * S, r: rnd(0, 6), vr: d * rnd(7, 12), life: 1.5, c: '#d1351b' });
 }
+/* ---------- Gurkenkanone ---------- */
+function lob() {
+  if (loading) return;
+  if (ammo < 1) return refill();
+  audio(); ammo--; reload = GK.gap; showAmmo(); sound.plop(); const m = muzzle();
+  pickles.push({ x: m.x, y: m.y, c: { ...aim }, t: 0 });
+  for (let i = 0; i < 5; i++) bits.push({ k: 'smoke', x: m.x + rnd(-10, 10) * S, y: m.y, vx: rnd(-26, 26) * S, vy: rnd(-60, -10) * S, r: rnd(6, 11) * S, vr: rnd(14, 24), life: rnd(0.4, 0.8), c: '#dfe8cf' });
+}
+function movePickles(dt) {
+  for (const p of pickles) if ((p.t += dt) >= GK.air) {
+    const old = aim, c = p.c; sound.splat(); feathers(c.x, c.y, 26, ['#7fa63a', '#a9c95c', '#567a28', '#e3edb4'], 0.9); booms.push({ x: c.x, y: c.y, t: 0, green: true });
+    area(c, GK.R * S, c.touch ? 12 : 0, true); aim = old;
+  }
+  pickles = pickles.filter(p => p.t < GK.air);
+}
+function gherkin(q) {
+  g.save(); g.scale(q, q); g.fillStyle = '#4f7a2a'; g.beginPath(); g.roundRect(-12, -27, 24, 54, 12); g.fill(); g.fillStyle = '#7fa63a'; g.beginPath(); g.roundRect(-9, -24, 9, 46, 5); g.fill();
+  g.fillStyle = '#b9d67a'; for (const [a, b] of [[-3, -15], [5, -6], [-4, 3], [4, 13], [-2, 19]]) { g.beginPath(); g.arc(a, b, 2.2, 0, 7); g.fill(); } g.restore();
+}
+function drawPickles() {
+  for (const p of pickles) { const k = p.t / GK.air; g.save(); g.translate(p.x + (p.c.x - p.x) * k, p.y + (p.c.y - p.y) * k - Math.sin(k * Math.PI) * 90 * S); g.rotate(k * 9); gherkin(S * (1.35 - k * 0.5)); g.restore(); }
+}
+
+/* ---------- Der Rebhuhnkönig ---------- */
+const kingSize = () => Math.max(0.9, Math.min(2.4 * S, W / 205, (H * 0.8 - topY) / 165));
+function sendKing() { king = { st: 'come', t: 0, a: 0, hp: KING.hp, hurt: 0, say: '', sayIn: 0, eggIn: 1.6, dir: 1, x: W / 2, y: H, vy: 0 }; sound.fanfare(); }
+function moveKing(dt) {
+  const k = king, z = kingSize(), top = topY + 114 * z, low = Math.max(top + 10, H * 0.56), old = k.x; k.t += dt; k.hurt = Math.max(0, k.hurt - dt); k.sayIn -= dt;
+  if (k.st === 'down') {
+    if (k.t > 1.3 && !k.sunk) { k.vy += 900 * S * dt; k.y += k.vy * dt; if (k.y > H * 0.98) { k.sunk = true; sound.thud(); feathers(k.x, H * 0.8, 40, [...land().grass, '#8a6238', '#e6dcc6'], 1.2); } }
+    if (k.t > 1.7 && !k.paid) { k.paid = true; const n = Math.ceil(left); if (n > 0) points(n, W / 2, H * 0.5, `Restzeit +${n}`); }
+    return;
+  }
+  const angry = k.hp < KING.hp / 2; k.a += dt * (angry ? 0.95 : 0.7);
+  const e = Math.min(1, k.t / 1.3), rise = 1 - (1 - e) ** 3, span = Math.max(0, W / 2 - 92 * z);
+  k.x = W / 2 + Math.sin(k.a) * span; k.y = H * 1.05 + ((top + low) / 2 + Math.sin(k.a * 2.3) * (low - top) / 2 - H * 1.05) * rise; if (Math.abs(k.x - old) > 0.05) k.dir = k.x > old ? 1 : -1;
+  if (k.st === 'come') { if (e === 1) { k.st = 'fly'; } return; }
+  if ((k.eggIn -= dt) <= 0) { k.eggIn = angry ? rnd(1.3, 2) : rnd(2, 2.9); eggs.push({ u: k.x / W, v: (k.y + 30 * z) / H, a: rnd(0.14, 0.86), b: rnd(0.3, 0.62), t: 0, rot: rnd(-4, 4) }); sound.toss(); }
+}
+const onKing = (c, pad) => { if (king?.st !== 'fly') return false; const z = kingSize(), dx = (c.x - king.x) * king.dir - 8 * z, dy = c.y - king.y + 10 * z; return (dx / (74 * z + pad)) ** 2 + (dy / (68 * z + pad)) ** 2 < 1; };
+function hitKing(n, x, y) {
+  const k = king, half = k.hp >= KING.hp / 2; k.hp = Math.max(0, k.hp - n); k.hurt = 0.22; shots++;
+  feathers(x, y, n > 9 ? 14 : n > 2 ? 6 : 2, ['#8a6238', '#e6dcc6', '#a34a22'], 0.8);
+  if (half && k.hp < KING.hp / 2) { k.say = 'Jetzt reicht’s!'; k.sayIn = 1.8; sound.cackle({ d: NEAR, kind: 'dick' }); }
+  else if (k.sayIn <= 0) { k.say = pick(['Aua!', 'Frechheit!', 'Majestätsbeleidigung!', 'Mein Umhang!', 'Gack!']); k.sayIn = 1.5; sound.cackle({ d: NEAR, kind: 'dick' }); }
+  if (k.hp <= 0) {
+    const z = kingSize(); k.st = 'down'; k.t = 0; k.say = 'Meine Krone!'; glory = true; rocketIn = 0; eggs = []; yolks = []; quiet(); sound.win(); sound.cackle({ d: NEAR, kind: 'dick' });
+    bits.push({ k: 'crown', x: k.x + k.dir * 48 * z, y: k.y - 60 * z, z: z / S, vx: k.dir * 90 * S, vy: -480 * S, r: 0, vr: k.dir * 6, life: 3, c: '#f2b92f' });
+    points(KING.pts, k.x, k.y - 40 * S, `König besiegt +${KING.pts}`);
+  }
+  hud();
+}
+/* Eier fliegen auf den Bildschirm zu und werden dabei größer */
+const eggAt = e => { const k = Math.min(1, e.t / KING.egg); return { x: W * (e.u + (e.a - e.u) * k), y: H * (e.v + (e.b - e.v) * k) - Math.sin(k * Math.PI) * 60 * S, r: (11 + 47 * k * k) * S }; };
+function crack(e) { const q = eggAt(e); eggs = eggs.filter(o => o !== e); points(1, q.x, q.y); sound.splat(); feathers(q.x, q.y, 14, ['#fff', '#f8b62a', '#fbe3a0'], 0.7); }
+function shootEgg() { const pad = aim.touch ? 22 : 10, e = eggs.findLast(e => { const q = eggAt(e); return Math.hypot(aim.x - q.x, aim.y - q.y) < q.r * 1.1 + pad; }); if (!e) return false; crack(e); return true; }
+function moveEggs(dt) {
+  for (const e of eggs) if ((e.t += dt) >= KING.egg) { const q = eggAt(e); yolks.push({ u: q.x / W, v: q.y / H, t: 0, a: Array.from({ length: 11 }, () => rnd(0.72, 1.2)), d: [rnd(0.5, 1), rnd(0.7, 1.3), rnd(0.4, 0.9)] }); sound.splat(); }
+  eggs = eggs.filter(e => e.t < KING.egg); for (const y of yolks) y.t += dt; yolks = yolks.filter(y => y.t < 3.6).slice(-3);
+}
+function drawEggs() {
+  for (const e of eggs) { const q = eggAt(e); g.save(); g.translate(q.x, q.y); g.rotate(e.rot * e.t); g.fillStyle = '#3b231466'; g.beginPath(); g.ellipse(0, 0, q.r * 0.86 + 3, q.r * 1.1 + 3, 0, 0, 7); g.fill(); g.fillStyle = '#fff3df'; g.beginPath(); g.ellipse(0, 0, q.r * 0.86, q.r * 1.1, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-q.r * 0.28, -q.r * 0.4, q.r * 0.22, q.r * 0.34, 0.4, 0, 7); g.fill(); g.restore(); }
+  const R = Math.min(118 * S, W * 0.27);
+  for (const y of yolks) {
+    const p = Math.min(1, y.t * 9), slide = y.t * y.t * 7 * S; g.save(); g.globalAlpha = Math.min(1, (3.6 - y.t) * 1.6); g.translate(y.u * W, y.v * H + slide); g.scale(p, p);
+    const blob = (r, c) => { g.fillStyle = c; g.beginPath(); const n = y.a.length, at = i => { const a = i / n * Math.PI * 2, q = r * y.a[(i + n) % n]; return [Math.cos(a) * q, Math.sin(a) * q]; }; for (let i = 0; i <= n; i++) { const [a, b] = at(i), [c2, d] = at(i + 1); i ? g.quadraticCurveTo(a, b, (a + c2) / 2, (b + d) / 2) : g.moveTo((a + c2) / 2, (b + d) / 2); } g.fill(); };
+    g.fillStyle = '#fffdf2'; y.d.forEach((d, i) => { g.beginPath(); g.roundRect((i - 1) * R * 0.5 - 8 * S, 0, 16 * S, R * 0.8 + y.t * 34 * d * S, 8 * S); g.fill(); });
+    blob(R, '#fffdf2'); blob(R * 0.52, '#f8b62a'); g.fillStyle = '#ffdf85'; g.beginPath(); g.ellipse(-R * 0.16, -R * 0.18, R * 0.13, R * 0.08, -0.5, 0, 7); g.fill(); g.restore();
+  }
+}
+function drawKing() {
+  const k = king; if (!k || k.sunk) return; const down = k.st === 'down';
+  drawBird('dick', k.x, k.y, kingSize(), k.dir, { t: down || k.hurt ? k.t + 0.2 : k.t * 0.45, rot: down ? Math.max(0, k.t - 1.3) * 1.5 : 0, hit: down || k.hurt > 0, crown: !down, cape: true });
+}
+function drawKingBar() {
+  const k = king; if (!k) return; const w = Math.min(440, W * 0.86), h = 24, x = W / 2 - w / 2, y = topY - 30, text = (t, x, y, px, c, q) => { g.font = `${px}px "Titan One","Trebuchet MS",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = q; g.strokeStyle = '#3b2314'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+  g.fillStyle = '#3b2314'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.save(); g.beginPath(); g.roundRect(x + 4, y + 4, w - 8, h - 8, 8); g.clip(); g.fillStyle = '#6b5a50'; g.fillRect(x, y, w, h); g.fillStyle = k.hp < KING.hp / 2 ? '#e2502c' : '#f2a92f'; g.fillRect(x + 4, y, (w - 8) * k.hp / KING.hp, h); g.restore();
+  text('Rebhuhnkönig', W / 2, y + h / 2 + 1, 15, '#fff', 4);
+  if (k.st === 'come' || (k.st === 'fly' && k.t < 2.4)) text('Der Rebhuhnkönig kommt!', W / 2, H * 0.3 + topY * 0.5, Math.min(46 * S, W / 16), '#ffd75a', 9 * S);
+}
+
+/* ---------- Gewitter ---------- */
+function storm(dt) {
+  if (bolt && (bolt.t += dt) > 0.5) bolt = null;
+  if (!land().storm || (boltIn -= dt) > 0) return;
+  boltIn = rnd(6, 11); let x = W * rnd(0.1, 0.9), y = H * 0.08; const p = [x, y]; while (y < H * 0.58) { x += rnd(-38, 38) * S; y += rnd(24, 52) * S; p.push(x, y); }
+  bolt = { t: 0, p }; if (mode === 'play') sound.thunder();
+}
+function drawBolt() {
+  if (!bolt) return; const a = Math.max(0, 1 - bolt.t / 0.5); g.save();
+  if (!calm.matches) { g.globalAlpha = a * 0.28; g.fillStyle = '#cfd8ff'; g.fillRect(0, 0, W, H); }
+  g.globalAlpha = a; g.lineJoin = 'miter'; for (const [w, c] of [[9, '#aebcff66'], [3.5, '#fff']]) { g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); for (let i = 0; i < bolt.p.length; i += 2) g.lineTo(bolt.p[i], bolt.p[i + 1]); g.stroke(); } g.restore();
+}
 function impact() {
   const m = muzzle(); shot = { x: m.x, y: m.y, tx: aim.x, ty: aim.y, t: 0 };
+  if (shootEgg()) return;
   // Vordere Vögel zuerst; ein Schuss trifft höchstens einen
   for (let i = birds.length - 1; i >= 0; i--) {
     const b = birds[i], k = KINDS[b.kind], z = b.d.size * S, pad = aim.touch ? 24 : 10;
@@ -1271,6 +1479,7 @@ function impact() {
     if ((dx / ((k.rx + 18) * z + pad)) ** 2 + (dy / ((k.ry + 18) * z + pad)) ** 2 > 1) continue;
     hitBird(b); return;
   }
+  if (onKing(aim, aim.touch ? 16 : 6)) return hitKing(mg() ? KING.mg : KING.luft, aim.x, aim.y);
   if (shootHunter() || shootPlane()) return;
   for (const b of bugs) {
     const [x, y] = bugAt(b), q = 13 * S + (aim.touch ? 9 : 4);
@@ -1282,7 +1491,8 @@ function impact() {
 
 function update(dt, real) {
   if (mode !== 'play' && (dayIn -= dt) <= 0) checkDay();      // Mitternacht bei offener Seite
-  if (silvester) updateFireworks(dt);
+  if (silvester || glory) updateFireworks(dt);
+  storm(dt);
   for (const b of booms) b.t += dt;
   booms = booms.filter(b => b.t < 0.7);
   moveThings(dt); moveDucks(dt);
@@ -1293,35 +1503,38 @@ function update(dt, real) {
   for (const b of bits) {
     if (b.k === 'smoke') { b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * S * dt; b.life -= dt; continue; }
     if (b.k === 'leaf') b.x += Math.sin(b.life * 5 + b.r) * 26 * S * dt;
-    b.vy += (b.k === 'leaf' ? 150 : b.k === 'twig' || b.k === 'ice' || b.k === 'shell' ? 620 : 230) * S * b.z * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
+    b.vy += (b.k === 'leaf' ? 150 : b.k === 'twig' || b.k === 'ice' || b.k === 'shell' || b.k === 'helm' || b.k === 'crown' ? 620 : 230) * S * b.z * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.life -= dt; }
   bits = bits.filter(b => b.life > 0);
   for (const q of pops) q.t += dt;
   pops = pops.filter(q => q.t < 1.1);
+  if (mode === 'end') moveTally(dt);
   if (mode === 'end' && !won) updateParty(dt);
   if (mode !== 'play') return;
   const L = LEVELS[lv], before = Math.ceil(left);
-  left = Math.max(0, left - real);
+  if (king?.st !== 'down') left = Math.max(0, left - real);      // nach dem Sieg bleibt die Uhr stehen
+  else if (king.t > 5.2) return finish();
   if (Math.ceil(left) !== before) hud();
   if (left <= 0) return finish();
   if (mag() && loading && (loading = Math.max(0, loading - dt)) === 0) { ammo = mag().clip; showAmmo(); }
   if (mg()) rattle(dt);
-  if (sg() && !loading && !reload && ammo < 1) refill();          // zwei Schuss, dann klappt sie von selbst auf
+  if ((sg() || gk()) && !loading && !reload && ammo < 1) refill();          // zwei Schuss, dann klappt sie von selbst auf
   if (sg() && loading && !ejected && loading < SG.load * 0.72) eject();
   // Alle Hühner durch: kurz Zeit, noch welche aus dem Gras zu scheuchen
-  if (launched >= L.birds && !birds.length && !plane) { idle += dt; if (bonus <= 0 || idle > 6) return finish(); } else idle = 0;
-  planeIn -= dt; if (!plane && planes > 0 && planeIn <= 0 && left > 9) sendPlane(Math.random() < 0.6);
+  movePickles(dt); if (L.king) { if (!king && left <= L.king) sendKing(); if (king) moveKing(dt); moveEggs(dt); }
+  if (!L.king && launched >= L.birds && !birds.length && !plane) { idle += dt; if (bonus <= 0 || idle > 6) return finish(); } else idle = 0;
+  planeIn -= dt; if (!plane && !king && planes > 0 && planeIn <= 0 && left > 9) sendPlane(Math.random() < 0.6);
   if (plane) movePlane(dt);
-  hunterIn -= dt; if (!hunter && hunters > 0 && hunterIn <= 0 && left > 5) sendHunter();
+  hunterIn -= dt; if (!hunter && king?.st !== 'down' && hunters > 0 && hunterIn <= 0 && left > 5) sendHunter();
   if (hunter) moveHunter(dt);
   bangIn -= dt; if (silvester && !cracker && bangs > 0 && bangIn <= 0 && left > 7) throwCracker();
   if (cracker) moveCracker(dt);
   gap -= dt;
   if (!birds.length) gap = Math.min(gap, 1.2);   // nie lange Leerlauf
-  if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit' && isHen(b)).length < L.max) spawn();
+  if (gap <= 0 && launched < L.birds && birds.filter(b => b.st !== 'hit' && isHen(b)).length < (king ? 3 : L.max) && king?.st !== 'down') spawn();
   extraIn -= dt;
-  if (extraIn <= 0 && extra > 0 && launched < L.birds) { extra--; extraIn = left / (extra + 1.5) * rnd(0.7, 1.1); guest('schwalbe', SKY); }
+  if (extraIn <= 0 && extra > 0 && !king && launched < L.birds) { extra--; extraIn = left / (extra + 1.5) * rnd(0.7, 1.1); guest('schwalbe', SKY); }
   gullIn -= dt;
-  if (gullIn <= 0 && gulls > 0 && launched < L.birds) { gulls--; gullIn = left / (gulls + 1.5) * rnd(0.7, 1.1); guest('moewe', GULL); }
+  if (gullIn <= 0 && gulls > 0 && king?.st !== 'down' && launched < L.birds) { gulls--; gullIn = left / (gulls + 1.5) * rnd(0.7, 1.1); guest('moewe', GULL); }
   for (const b of birds) fly(b, dt);
   birds = birds.filter(b => !b.gone);
 }
@@ -1383,6 +1596,20 @@ function drawMG() {
   g.fillStyle = '#7a4320'; g.beginPath(); g.moveTo(-17, 4); g.lineTo(17, 4); g.lineTo(27, 60); g.lineTo(-27, 60); g.fill();
   g.restore();
 }
+function drawGK() {
+  const m = muzzle(), kick = !loading && reload > GK.gap - 0.25 ? (reload - GK.gap + 0.25) / 0.25 * 46 : 0, p = loading ? 1 - loading / GK.load : 0, ramp = (u, v) => { const k = Math.max(0, Math.min(1, (p - u) / (v - u))); return k * k * (3 - 2 * k); };
+  // Ablauf: anheben, leeres Glas kippt weg, Hand steckt ein volles Gurkenglas auf
+  const up = loading ? ramp(0, 0.14) * (1 - ramp(0.9, 1)) : 0, off = ramp(0.14, 0.34), put = ramp(0.42, 0.7), away = ramp(0.74, 0.88), box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const jar = n => { box(-25, -40, 50, 74, 10, '#dff0e4cc'); box(-21, -18, 42, 48, 7, '#b9cf7a99'); for (let i = 0; i < n; i++) { g.save(); g.translate(-13 + i * 13, 6); g.rotate((i - 1) * 0.1); gherkin(0.62); g.restore(); } box(-27, -48, 54, 12, 4, '#c8321f'); box(-19, -30, 7, 50, 3, '#ffffff99'); };
+  g.save(); g.translate(m.px, m.py); g.rotate(m.a * (1 - up * 0.7) - up * 0.22); g.scale(S * (1 + up * 0.15), S * (1 + up * 0.15)); g.translate(0, kick - up * 96);
+  box(-26, -60, 52, 130, 12, '#6b4426'); box(-26, -60, 14, 130, 10, '#8c5c35');
+  box(-32, -226, 64, 176, 12, '#3f6b3a'); box(-32, -226, 18, 176, 10, '#5f9153'); for (const y of [-196, -120, -72]) box(-36, y, 72, 12, 5, '#d9a441');
+  box(-39, -240, 78, 24, 11, '#2f5530'); g.fillStyle = '#16210f'; g.beginPath(); g.ellipse(0, -238, 29, 9, 0, 0, 7); g.fill();
+  g.save(); g.translate(58, -132); box(-36, -8, 22, 16, 4, '#d9a441');
+  if (!loading || p < 0.36) { if (off < 1) { g.save(); g.globalAlpha = 1 - off * off; g.translate(off * 70, off * off * 190); g.rotate(off * 1.6); jar(loading ? 0 : ammo); g.restore(); } }
+  if (loading && p > 0.38) { const d = (1 - put) * 170; g.save(); g.translate(d * 0.7, d); jar(3); g.restore(); if (away < 1) { g.save(); g.translate(34 + d * 0.7 + away * 110, 20 + d + away * 130); g.rotate(-2.5); box(-96, -17, 80, 34, 8, '#4f6b34'); box(-24, -19, 11, 38, 4, '#33491f'); box(-15, -14, 32, 28, 13, '#efb98f'); for (let i = 0; i < 4; i++) box(7, -14 + i * 7.2, 18, 6.4, 3.2, '#efb98f'); g.restore(); } }
+  g.restore(); g.restore();
+}
 function drawSG() {
   const m = muzzle(), kick = !loading && reload > 0 ? Math.max(0, reload - 0.1) / 0.35 * 44 : 0, p = loading ? 1 - loading / SG.load : 0, ramp = (u, v) => { const k = Math.max(0, Math.min(1, (p - u) / (v - u))); return k * k * (3 - 2 * k); };
   // Ablauf: anheben, aufklappen, Hülsen springen heraus, zwei Patronen hinein, zuklappen
@@ -1405,6 +1632,7 @@ function drawSG() {
 function drawGun() {
   if (mg()) return drawMG();
   if (sg()) return drawSG();
+  if (gk()) return drawGK();
   // Ablauf nach dem Schuss: Rückstoß, Vorderschaft zurück, wieder vor
   const p = reload > 0 ? 1 - reload / RELOAD : 1, m = muzzle(), kick = Math.max(0, 1 - p / 0.25) ** 2 * 30;
   const load = p > 0.3 && p < 0.95 ? Math.sin((p - 0.3) / 0.65 * Math.PI) : 0, slide = load * 66;
@@ -1437,7 +1665,7 @@ function drawAim() {
 /* Restschuss am Fadenkreuz: Zahl und sechs Bögen, je Bogen ein Feuerstoß. Bei leerem Magazin ein großer Hinweis */
 function drawRounds(x, y) {
   const text = (t, x, y, px, c, w = 0.26) => { g.font = `${px}px "Titan One","Trebuchet MS",sans-serif`; g.lineWidth = px * w; g.strokeStyle = '#fff'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-  const M = mag(), R = sg() ? SG.R * S : 41, p = loading ? 1 - loading / M.load : 0, low = ammo <= M.burst, n = M.clip / M.burst;
+  const M = mag(), R = M.R ? M.R * S : 41, p = loading ? 1 - loading / M.load : 0, low = ammo <= M.burst, n = M.clip / M.burst;
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'butt';
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + i / n * Math.PI * 2 + 0.09, on = loading ? p * n > i : i < ammo / M.burst;
@@ -1446,7 +1674,7 @@ function drawRounds(x, y) {
   const side = x > W - 90 ? -1 : 1, size = Math.max(26, 30 * S);
   if (!loading && (ammo >= M.burst || burst)) text(ammo, x + side * (R + 9 + size * 0.6), y + (aim.touch ? -34 : 30), size, low ? '#d1451b' : '#3b2314');
   const big = Math.min(62 * S, W / 8.4), cy = H * (H < 480 ? 0.6 : 0.55);
-  if (sg()) { g.restore(); return; }                     // lädt von selbst nach, der Ring zeigt es an
+  if (M.R) { g.restore(); return; }                     // lädt von selbst nach, der Ring zeigt es an
   if (loading) {
     const w = Math.min(300 * S, W * 0.7); text('Lädt nach …', W / 2, cy - 22 * S, big * 0.55, '#3b2314');
     for (const [q, h, c] of [[1, 20, '#3b2314'], [p, 12, '#ffd24a']]) { const d = (20 - h) / 2; g.fillStyle = c; g.beginPath(); g.roundRect(W / 2 - w / 2 + d * S, cy + (8 + d) * S, Math.max(h * S, (w - 2 * d * S) * q), h * S, h / 2 * S); g.fill(); }
@@ -1459,13 +1687,13 @@ function drawRounds(x, y) {
 function draw() {
   const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
   const halo = b => { const R = 74 * S * b.d.size, l = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, R); l.addColorStop(0, '#dfe8ffb0'); l.addColorStop(1, '#dfe8ff00'); g.fillStyle = l; g.fillRect(b.x - R, b.y - R, R * 2, R * 2); };   // dunkle Schwalben am Nachthimmel erkennbar
-  const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') (b.d === SKY ? (k, ...a) => drawSwallow(...a) : b.d === GULL ? (k, ...a) => drawGull(...a) : b.d === TREE ? (k, ...a) => drawSparrow(...a) : drawBird)(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit' }); };
+  const flock = far => { for (const b of birds) if (b.d.far === far && b.st !== 'sit') (b.d === SKY ? (k, ...a) => drawSwallow(...a) : b.d === GULL ? (k, ...a) => drawGull(...a) : b.d === TREE ? (k, ...a) => drawSparrow(...a) : drawBird)(b.kind, b.x, b.y, S * b.d.size, b.dir, { t: b.t, rot: b.rot, hit: b.st === 'hit', helm: b.helm }); };
   // Rascheln kurz vor dem Abflug
   const rustle = far => { for (const b of birds) if (b.d.far === far && b.st === 'sit')
     for (let i = -3; i < 4; i++) blade(g, b.x + i * 10 * S * b.d.size, H * (far ? 0.75 : 0.9), H * (far ? 0.1 : 0.2 - Math.abs(i) * 0.012), Math.sin(time * 38 + i) * 20 * S * b.d.size, 5 * S * b.d.size, far ? lit(land()).field[i % 2 ? 2 : 1] : lit(land()).grass[i % 2 ? 2 : 0]); };
-  g.drawImage(back.c, 0, 0, W, H); if (silvester) drawFireworks(); g.drawImage(forest.c, 0, 0, W, H); things.forEach(drawThing); drawDucks();
+  g.drawImage(back.c, 0, 0, W, H); drawBolt(); if (silvester || glory) drawFireworks(); g.drawImage(forest.c, 0, 0, W, H); things.forEach(drawThing); drawDucks();
   drawPlane();
-  if (silvester) for (const b of birds) if (b.d === SKY) halo(b);
+  if (dark()) for (const b of birds) if (b.d === SKY) halo(b);
   flock(true);
   g.drawImage(field.c, 0, 0, W, H);
   rustle(true);
@@ -1474,12 +1702,13 @@ function draw() {
     else {
       const wide = Math.min(W / 440, H / 520, 1.9), bob = calm.matches ? 0 : Math.sin(time * 2) * 8, hit = mode === 'end';
       const t = calm.matches ? 0.12 : hit ? time : time * 0.35;
-      drawBird('dick', W * 0.27, H * 0.54 + bob, wide, 1, { t, hit });
-      drawBird('duenn', W * 0.74, H * 0.5 - bob, wide, -1, { t: t + 0.05, hit });
+      drawBird('dick', W * 0.27, H * 0.54 + bob, wide, 1, { t, hit, cape: !!LEVELS[lv].king, crown: !!LEVELS[lv].king && !hit });
+      drawBird('duenn', W * 0.74, H * 0.5 - bob, wide, -1, { t: t + 0.05, hit, helm: !!LEVELS[lv].king && !hit });
     }
   }
   drawMist(H * 0.43, 16, 1);
   drawHunter();
+  drawKing();
   flock(false);
   drawMist(H * 0.56, 27, 0.8);
   // hohes Gras davor, wiegt sich leicht
@@ -1490,12 +1719,13 @@ function draw() {
   for (const b of bugs) drawBug(land().bugs, b);
   for (const b of bits) { g.save(); g.globalAlpha = Math.min(1, b.life * 2); g.translate(b.x, b.y);
     if (b.k === 'smoke') { g.globalAlpha *= 0.55; g.fillStyle = b.c; g.beginPath(); g.arc(0, 0, b.r, 0, 7); g.fill(); g.restore(); continue; }
-    g.rotate(b.r); if (b.k === 'shell') { g.scale(S * 1.3, S * 1.3); g.fillStyle = b.c; g.fillRect(-6, -14, 12, 20); g.fillStyle = '#e2b13c'; g.fillRect(-7, 6, 14, 8); g.restore(); continue; }
+    g.rotate(b.r); if (b.k === 'helm' || b.k === 'crown') { g.scale(S * b.z, S * b.z); b.k === 'helm' ? drawHelm() : drawCrown(1); g.restore(); continue; }
+    if (b.k === 'shell') { g.scale(S * 1.3, S * 1.3); g.fillStyle = b.c; g.fillRect(-6, -14, 12, 20); g.fillStyle = '#e2b13c'; g.fillRect(-7, 6, 14, 8); g.restore(); continue; }
     if (b.k === 'ice') { drawIce(b.z * S); g.restore(); continue; }
     if (b.k === 'twig') { g.scale(S * b.z, S * b.z); poly(g, b.c, -34, -3, 34, -1, 34, 1, -34, 4); poly(g, b.c, -4, 0, 14, -16, 16, -14, 2, 2); for (const [a, q] of [[30, -5], [16, -18], [22, 5], [4, -6]]) { g.fillStyle = b.l; g.beginPath(); g.ellipse(a, q, 9, 5, a, 0, 7); g.fill(); } g.restore(); continue; }
     g.fillStyle = b.c; g.beginPath(); g.ellipse(0, 0, 10 * S * b.z, 3.6 * S * b.z, 0, 0, 7); g.fill(); g.restore(); }
   if (mode === 'play') {
-    drawGun();
+    drawPickles(); drawGun();
     if (shot) {
       const p = Math.min(1, shot.t / 0.07), q = Math.max(0, p - 0.35);
       g.strokeStyle = '#fff'; g.lineWidth = 3 * S; g.lineCap = 'round'; g.globalAlpha = 1 - shot.t / 0.17; g.beginPath();
@@ -1504,6 +1734,7 @@ function draw() {
   }
   if (mode === 'play' && shot?.more) { const p = Math.min(1, shot.t / 0.07), q = Math.max(0, p - 0.3); g.strokeStyle = '#fff'; g.lineWidth = 2 * S; g.globalAlpha = Math.max(0, 1 - shot.t / 0.17); g.beginPath(); for (const e of shot.more) { g.moveTo(shot.x + (e.x - shot.x) * q, shot.y + (e.y - shot.y) * q); g.lineTo(shot.x + (e.x - shot.x) * p, shot.y + (e.y - shot.y) * p); } g.stroke(); g.globalAlpha = 1; }
   for (const b of birds) if (b.st === 'hit' && b.t < 1.1) bubble(b);
+  if (king && mode === 'play' && !king.sunk && (king.sayIn > 0.5 || king.st === 'down')) bubble({ x: king.x, y: king.y - 48 * kingSize(), dir: king.dir, d: { size: 0.9 }, say: king.say });
   if (plane?.st === 'hit' && plane.t < 1.2) bubble(plane);
   if (hunter?.st === 'hit' && (hunter.t < 0.5 || (hunter.t > 1.3 && hunter.t < HUNT.lie))) bubble({ ...hunter, y: hunter.y - 58 * S, say: hunter.t < 0.5 ? 'Uff!' : 'Nur ohnmächtig!' });
   if (mode === 'play' && launched >= LEVELS[lv].birds && bonus > 0 && idle > 0.3) {
@@ -1515,6 +1746,7 @@ function draw() {
     g.lineJoin = 'round'; g.lineWidth = 9 * S; g.strokeStyle = '#fff'; g.fillStyle = q.n < 0 ? '#3b2314' : q.n >= 5 ? '#24407f' : '#d1451b'; const say = q.say || (q.n < 0 ? '−' : '+') + Math.abs(q.n); if (q.say) { g.font = `${Math.min(36 * S, W / 13)}px "Titan One","Trebuchet MS",sans-serif`; q.x = Math.max(150 * S, Math.min(W - 150 * S, q.x)); }
     const y = q.y + (42 - q.t * 34) * S; g.strokeText(say, q.x, y); g.fillText(say, q.x, y); g.globalAlpha = 1;
   }
+  if (mode === 'play') { drawEggs(); drawKingBar(); }
   drawAim();
 }
 function frame(now) {
@@ -1532,7 +1764,7 @@ $('guns').addEventListener('click', e => { if (e.target.dataset.gun) { gun = e.t
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
 $('go').addEventListener('click', start);
-$('levels').addEventListener('click', e => { const n = e.target.dataset.n; if (n) { stopBand(); mode = 'start'; fresh = true; choose(+n); intro(); $('level-' + (+n + 1)).focus(); } });
+$('levels').addEventListener('click', e => { const n = e.target.dataset.n; if (n) { stopBand(); again = false; peace(); mode = 'start'; fresh = true; choose(+n); intro(); $('level-' + (+n + 1)).focus(); } });
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (takeName()) $('go').focus(); } });
 $('rankbtn').addEventListener('click', () => { showRanks(); $('ranks').showModal(); call({}).catch(() => { $('ranktext').textContent = 'Die Rangliste ist gerade nicht erreichbar.'; }); });
 $('close').addEventListener('click', () => $('ranks').close());
@@ -1554,7 +1786,7 @@ $('sound').addEventListener('click', () => {
 
 // laufende Runde bei einer Aktualisierung der Seite behalten
 const boot = d => {
-  $('version').textContent = 'Version ' + VERSION; unlock(); lv = save.open;
+  showLast($('lastgame').dataset.zeit); $('version').textContent = 'Version ' + VERSION; unlock(); lv = save.open;
   resize(); checkDay();
   choose(lv); intro();
   if (d && d.mode === 'play' && LEVELS[d.lv] && d.left > 0) { choose(d.lv); ({ score, launched, left, shots = 0, extra = 0, bonus = 0, sparrows = 0, planes = 0, gulls = 0, hunters = 0, bangs = 0, ammo = MG.clip } = d); begin(true); }
