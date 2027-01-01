@@ -106,7 +106,7 @@ const cv = $('c'), g = cv.getContext('2d');
    max = so viele fliegen höchstens gleichzeitig, far = Anteil weit entfernter Vögel,
    extra = Schwalben und ebenso viele Möwen zwischendurch, speed = Fluggeschwindigkeit, sky = Himmel oben/unten, sun = Sonnenhöhe (0 oben, 1 unten).
    Das Aussehen steht in LANDS an derselben Stelle; fehlt dort eine Zeile, geht es wieder von vorn los. */
-const VERSION = '2.1';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
+const VERSION = '2.2';         // bei jeder neuen Fassung hochzählen, steht klein auf dem Titelbild
 const LEVELS = [
   { name: 'Morgenwiese',  birds: 15, goal: 10, extra: 2, time: 60, max: 2, far: 0.25, speed: 1,    sky: ['#5aaec2', '#ffe7ae'], sun: 0.36 },
   { name: 'Mittagssonne', birds: 22, goal: 18, extra: 3, time: 70, max: 3, far: 0.35, speed: 1.06, sky: ['#4a9fd8', '#d9f0ee'], sun: 0.2 },
@@ -287,7 +287,10 @@ const sound = {
     o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1350, t + len * 0.35); o.frequency.linearRampToValueAtTime(820, t + len); o.connect(f).connect(env(t, len, 0.5)); o.start(t); o.stop(t + len);
   }); },
   round() { if (ac) { clip(ac.currentTime, 2.86, 0.13, 0.6, 1.25); hiss(ac.currentTime, 0.05, 0.4, 1500); } },
-  click() { if (ac) hiss(ac.currentTime, 0.025, 0.5, 3200); },
+  click() { if (ac) for (const [d, f] of [[0, 1], [0.15, 0.8]]) {         // Klack-klack: Abzug ohne Patronen
+    const o = ac.createOscillator(), t = ac.currentTime + d; o.type = 'square'; o.frequency.setValueAtTime(900 * f, t); o.frequency.exponentialRampToValueAtTime(210 * f, t + 0.03); o.connect(env(t, 0.045, 0.5)); o.start(t); o.stop(t + 0.05);
+    hiss(t, 0.04, 1.3, 2700 * f); hiss(t + 0.012, 0.05, 0.9, 1100 * f);
+  } },
   load() { if (ac) { const t = ac.currentTime; hiss(t, 0.05, 0.5, 1800); hiss(t + 0.9, 0.06, 0.5, 1100); clip(t + MG.load - 0.5, 3.36, 0.44, 1.1); } },
   far() { if (ac) { const o = ac.createOscillator(), t = ac.currentTime; o.frequency.setValueAtTime(rnd(85, 120), t); o.frequency.exponentialRampToValueAtTime(38, t + 0.3); o.connect(env(t, 0.35, 0.2)); o.start(t); o.stop(t + 0.35); if (Math.random() < 0.35) for (let i = 0; i < 7; i++) hiss(t + 0.35 + i * rnd(0.05, 0.09), 0.03, 0.06, 3500); } },
   fuse() { if (ac) hiss(ac.currentTime + 0.5, 1.2, 0.12, 4500); },
