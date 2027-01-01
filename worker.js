@@ -3,7 +3,8 @@ import html from './index.html';
 
 // Höchste mögliche Punktzahl je Level: Vögel * 3 + Möwen * 5 + 90 Zugabe + 48 Silvester-Böllerhühner
 // (12 Hühner aus dem Gras * 3, 8 Spatzen * 3, 3 Schriftbänder * 10). Neues Level im Spiel: hier ergänzen.
-const MAX = [193, 219, 248, 283, 324, 353, 382, 411];
+// Ab Level 9 dazu Schrotflinte: höchstens 2 Zusatzpunkte für jeden der 130 Vögel, die Punkte bringen.
+const MAX = [193, 219, 248, 283, 324, 353, 382, 411, 700];
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
